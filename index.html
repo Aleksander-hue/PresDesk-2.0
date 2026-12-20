@@ -91,7 +91,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div id="modalBox" class="bg-panel w-full md:max-w-lg rounded-t-3xl md:rounded-2xl border border-line max-h-[92vh] overflow-y-auto p-5" style="padding-bottom:calc(env(safe-area-inset-bottom,0px) + 1.25rem)"></div>
 </div>
 
-<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 z-[80] bg-ink text-bg text-sm font-medium px-4 py-2 rounded-full shadow-lg" style="bottom:calc(env(safe-area-inset-bottom,0px) + 5.5rem)"></div>
+<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 z-[80] bg-ink text-bg text-sm font-medium px-4 py-2.5 rounded-2xl shadow-lg max-w-[92vw] text-center break-words" style="bottom:calc(env(safe-area-inset-bottom,0px) + 5.5rem)"></div>
 
 <input type="file" id="fileImg" accept="image/*" class="hidden">
 <input type="file" id="fileImport" accept="application/json,.json" class="hidden">
@@ -108,7 +108,7 @@ var supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 var ready = false;
 var currentUser = null;
 var authMode = 'login';
-var saveQueue = Promise.resolve();
+
 
 function defaults(){
 return {
@@ -121,15 +121,94 @@ links:[
 ]};
 }
 
-function normalizeData(raw){
-var d=defaults();
-if(raw&&typeof raw==='object'){
-if(raw.card)d.card=Object.assign(d.card,raw.card);
-if(Array.isArray(raw.accreds))d.accreds=raw.accreds;
-if(Array.isArray(raw.fixtures))d.fixtures=raw.fixtures;
-if(Array.isArray(raw.links)&&raw.links.length)d.links=raw.links;
+function nz(v){return v==null?'':String(v).trim();}
+function uniqueId(p,list){var id;do{id=uid(p);}while(list.some(function(x){return x.id===id;}));return id;}
+function ensureIds(list,prefix){var seen={};list.forEach(function(x){var id=nz(x.id);while(!/^[\w-]+$/.test(id)||seen[id])id=uid(prefix);x.id=id;seen[id]=1;});return list;}
+function sportKey(s){
+s=nz(s).toLowerCase();
+if(/pi[łl]k|foot|soccer/.test(s))return 'football';
+if(/kosz|basket/.test(s))return 'basketball';
+if(/siat|volley/.test(s))return 'volleyball';
+if(/hok|hockey/.test(s))return 'hockey';
+return '';
 }
-return d;
+function findTeam(name,sport){
+var n=nz(name).toLowerCase();if(!n)return null;
+var sk=sportKey(sport);
+var c=TEAMS.filter(function(x){var xn=x.name.toLowerCase();return xn===n||xn.split(' ')[0]===n;});
+if(sk){var s2=c.filter(function(x){return x.sport===sk;});if(s2.length)return s2[0];}
+return c.length===1?c[0]:null;
+}
+function parseDT(d,tv){
+d=nz(d);tv=nz(tv);var date='',time='',m,x;
+if(d){
+if(/^\d{4}-\d{2}-\d{2}T00:00(:00(\.0+)?)?(Z|[+-]00:?00)$/.test(d))date=d.slice(0,10);
+else if(/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:?\d{2})$/.test(d)&&!isNaN(x=new Date(d))){date=x.getFullYear()+'-'+p2(x.getMonth()+1)+'-'+p2(x.getDate());time=p2(x.getHours())+':'+p2(x.getMinutes());}
+else if((m=/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2}):(\d{2}))?/.exec(d))){date=m[1]+'-'+m[2]+'-'+m[3];if(m[4])time=p2(+m[4])+':'+m[5];}
+else if((m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(d))){date=m[3]+'-'+p2(+m[2])+'-'+p2(+m[1]);if(m[4])time=p2(+m[4])+':'+m[5];}
+}
+if(!time&&tv&&(m=/^(\d{1,2}):(\d{2})/.exec(tv)))time=p2(+m[1])+':'+m[2];
+return{date:date,time:time};
+}
+function normFix(m){
+if(!m||typeof m!=='object')return null;
+var ours=m.when!==undefined&&m.title===undefined&&m.match===undefined&&m.name===undefined;
+var title=nz(m.title)||nz(m.match)||nz(m.name)||nz(m.summary)||(ours?nz(m.team):'');
+if(!title&&nz(m.home)&&nz(m.away))title=nz(m.home)+' – '+nz(m.away);
+if(!title)title=nz(m.team);
+var dt=parseDT(m.date||m.startDate||m.start||m.datetime||m.when,m.time||m.startTime);
+var teamName=ours?'':nz(m.team)||nz(m.club);
+var tm=teamById(m.teamId)||findTeam(teamName,m.sport);
+var o=Object.assign({},m);
+['name','match','summary','startDate','start','datetime','location','stadium','place','startTime','club','competition'].forEach(function(k){delete o[k];});
+o.title=title;o.date=dt.date;o.time=dt.time;o.when=dt.date?dt.date+(dt.time?'T'+dt.time:''):'';
+o.venue=nz(m.venue)||nz(m.location)||nz(m.stadium)||nz(m.place);
+o.league=nz(m.league)||nz(m.competition);
+o.teamId=tm?tm.id:'';o.team=tm?tm.name:teamName;o.sport=tm?tm.sport:nz(m.sport);
+var ih=m.isHome;if(ih==='true')ih=true;else if(ih==='false')ih=false;
+if(typeof ih!=='boolean'){ih=null;var cn=(tm?tm.name:teamName).toLowerCase();
+if(cn&&nz(m.home)&&nz(m.away)){if(nz(m.home).toLowerCase().indexOf(cn)>=0)ih=true;else if(nz(m.away).toLowerCase().indexOf(cn)>=0)ih=false;}}
+o.isHome=ih;
+return o;
+}
+function buildFix(o){return normFix(Object.assign({id:uniqueId('m_',S.fixtures)},o));}
+function fixIcon(m){var x=teamById(m.teamId),k=x?x.sport:sportKey(m.sport);return k&&ICONS[k]?'<span class="mr-1.5" title="'+esc(x?teamLabel(x):nz(m.sport))+'">'+ICONS[k]+'</span>':'';}
+function statusKey(s){
+s=nz(s).toLowerCase();if(STATUS[s])return s;
+if(/przyj|accept|approv|zatwierd/.test(s))return 'accepted';
+if(/odrz|reject|denied|declin/.test(s))return 'rejected';
+return 'pending';
+}
+function normAcc(a){
+if(!a||typeof a!=='object')return null;
+var o=Object.assign({},a);
+o.title=nz(a.title)||nz(a.name)||nz(a.event)||nz(a.match)||nz(a.summary)||'—';
+o.date=parseDT(a.date||a.startDate||a.when,a.time).date;
+o.league=nz(a.league)||nz(a.discipline);o.notes=nz(a.notes)||nz(a.note);
+var sy=nz(a.system).toLowerCase();
+o.system=SYSTEMS.filter(function(x){return x.toLowerCase()===sy;})[0]||(sy?'Inne':'Accreditto');
+o.status=statusKey(a.status);
+['name','event','match','summary','startDate','discipline','note'].forEach(function(k){delete o[k];});
+return o;
+}
+function normLink(l){
+if(!l||typeof l!=='object')return null;
+var o=Object.assign({},l);
+o.url=nz(l.url)||nz(l.href)||nz(l.link);
+o.name=nz(l.name)||nz(l.title)||nz(l.label)||o.url||'Link';
+['title','label','href','link'].forEach(function(k){delete o[k];});
+if(o.id==='l_accreditto'||o.id==='l_accred')o.builtin=true;
+return o;
+}
+function normalizeData(raw){
+var r=(raw&&typeof raw==='object'&&!Array.isArray(raw))?raw:{};
+var out=Object.assign({},r),c=(r.card&&typeof r.card==='object')?r.card:{};
+out.card=Object.assign({},c,{img:nz(c.img)||nz(c.image)||nz(c.photo)||nz(c.imageData),name:nz(c.name)||nz(c.fullName),outlet:nz(c.outlet)||nz(c.editorial)||nz(c.redakcja),number:nz(c.number)||nz(c.cardNumber)});
+out.accreds=ensureIds((Array.isArray(r.accreds)?r.accreds:[]).map(normAcc).filter(Boolean),'a_');
+out.fixtures=ensureIds((Array.isArray(r.fixtures)?r.fixtures:[]).map(normFix).filter(Boolean),'m_');
+var links=(Array.isArray(r.links)?r.links:[]).map(normLink).filter(Boolean);
+out.links=ensureIds(links.length?links:defaults().links,'l_');
+return out;
 }
 
 function loadLocal(){
@@ -142,7 +221,7 @@ var LANG_KEY='presdesk_lang';
 var translations={
 pl:{title:"Press Hub – akredytacje",authSub:"Zaloguj się, aby przejść do panelu akredytacji.",authLogin:"Zaloguj się",authCreate:"Utwórz konto",authRegister:"Zarejestruj się",noAccount:"Nie masz konta?",haveAccount:"Masz już konto?",password:"Hasło",emailPh:"adres@email.pl",passPh:"Minimum 6 znaków",editorial:"Redakcja",otherFreelance:"Inna / Freelance",edPh:"Wpisz nazwę redakcji",edErr:"Wpisz nazwę redakcji.",authFail:"Nie udało się wykonać operacji.",accCreated:"Konto utworzone. Potwierdź adres e-mail, a następnie zaloguj się.",
 navCard:"Legitymacja",navAcc:"Akredytacje",navFix:"Terminarz",navLinks:"Linki",loggedAs:"Zalogowano jako",profile:"Profil",logout:"Wyloguj",close:"Zamknij",cardAlt:"Legitymacja prasowa",
-saveLocalFail:"Nie udało się zapisać lokalnej kopii",saveCloudFail:"Błąd zapisu w Supabase – sprawdź połączenie",loadCloudFail:"Błąd odczytu Supabase – używam kopii lokalnej",
+saveLocalFail:"Nie udało się zapisać lokalnej kopii",saveCloudFail:"Błąd zapisu w Supabase",loadCloudFail:"Błąd odczytu Supabase (tryb lokalny, bez synchronizacji)",
 stPending:"Oczekująca",stAccepted:"Przyjęta",stRejected:"Odrzucona",fAll:"Wszystkie",fAccepted:"Przyjęte",fPending:"Oczekujące",fRejected:"Odrzucone",sysOther:"Inne",
 noDate:"Bez daty",copied:"Skopiowano",fieldEmpty:"Pole jest puste",copyFail:"Nie udało się skopiować",
 cardTitle:"Legitymacja",cardSub:"Zawsze pod ręką przy bramce i w formularzach",addPhoto:"Dodaj zdjęcie legitymacji",changePhoto:"Zmień / wgraj zdjęcie",fullscreen:"Pełny ekran",remove:"Usuń",edit:"Edytuj",
@@ -151,10 +230,10 @@ accTitle:"Akredytacje",accSub:"Wnioski na mecze i wydarzenia",addAcc:"+ Dodaj ak
 lblEvent:"Wydarzenie / mecz",phEvent:"np. Resovia – Jastrzębski Węgiel",lblDate:"Data",lblLeague:"Liga / dyscyplina",phLeague:"np. PlusLiga, siatkówka",lblSystem:"System",lblStatus:"Status",lblNotes:"Notatki",cancel:"Anuluj",save:"Zapisz",savedAcc:"Zapisano akredytację",
 fixTitle:"Terminarz",fixSub:"Mecze drużyn, które śledzisz",addFix:"+ Dodaj mecz",fixEmpty:"Terminarz jest pusty.<br>Dodaj mecz drużyny, którą chcesz fotografować.",applyBtn:"Wnioskuj o akredytację",applied:"Wniosek dodany",editFix:"Edytuj mecz",newFix:"Nowy mecz",lblTeam:"Drużyna / rywal",lblWhen:"Data i godzina",lblVenue:"Stadion / miasto",savedFix:"Zapisano mecz",delFixQ:"Usunąć ten mecz z terminarza?",noteVenue:"Obiekt: ",noteStart:"Początek meczu: ",
 linksTitle:"Linki",linksSub:"Panele logowania i strony prasowe klubów",addLink:"+ Dodaj link",setUrl:"Ustaw adres URL",editLink:"Edytuj link",newLink:"Nowy link",lblLinkName:"Nazwa",lblUrl:"Adres URL",delLinkQ:"Usunąć ten link?",backup:"Kopia zapasowa",backupTxt:"Dane synchronizują się z Supabase. Eksportuj plik JSON jako dodatkową kopię zapasową.",exportBtn:"Eksportuj",importBtn:"Importuj",exported:"Wyeksportowano bazę",importQ:"Import zastąpi wszystkie obecne dane. Kontynuować?",imported:"Zaimportowano dane",badFile:"Nieprawidłowy plik kopii zapasowej",
-impBtn:"Importuj terminarz (.ics)",impTitle:"Import terminarza",lblClub:"Moja drużyna",noTeam:"— brak —",impFile:"Plik .ics",impPaste:"Albo wklej tekst kalendarza .ics",impParse:"Wczytaj mecze",impNone:"Nie znaleziono żadnych meczów w tym kalendarzu.",impFound:"Znaleziono meczów: {n}",impDup:"Już w terminarzu",impAddBtn:"Dodaj do terminarza",impAdded:"Dodano meczów: {n}",impNothing:"Nie zaznaczono żadnych meczów",impAll:"Zaznacz / odznacz wszystkie",impHint:"Odznacz mecze wyjazdowe, których nie chcesz dodawać.",impReadFail:"Nie udało się odczytać pliku",sp_football:"piłka nożna",sp_basketball:"koszykówka",sp_volleyball:"siatkówka",sp_hockey:"hokej",profTitle:"Ustawienia profilu",lblCustomEd:"Własna nazwa redakcji",emailLbl:"Adres e-mail: ",profFail:"Nie udało się zapisać profilu",profSaved:"Zapisano profil"},
+impBtn:"Importuj terminarz (.ics)",impTitle:"Import terminarza",lblClub:"Moja drużyna",noTeam:"— brak —",impFile:"Plik .ics",impPaste:"Albo wklej tekst kalendarza .ics",impParse:"Wczytaj mecze",impNone:"Nie znaleziono żadnych meczów w tym kalendarzu.",impFound:"Znaleziono meczów: {n}",impDup:"Już w terminarzu",impAddBtn:"Dodaj do terminarza",impAdded:"Dodano meczów: {n}",impNothing:"Nie zaznaczono żadnych meczów",impAll:"Zaznacz / odznacz wszystkie",impHint:"Odznacz mecze wyjazdowe, których nie chcesz dodawać.",impReadFail:"Nie udało się odczytać pliku",sp_football:"piłka nożna",sp_basketball:"koszykówka",sp_volleyball:"siatkówka",sp_hockey:"hokej",errTitle:"Podaj nazwę wydarzenia",errDate:"Podaj datę",errName:"Podaj nazwę",errUrl:"Nieprawidłowy adres URL",errNotFound:"Nie znaleziono wpisu – odśwież aplikację",syncOffline:"Brak synchronizacji z Supabase – zmiany tylko lokalnie. Odśwież stronę.",syncNoRow:"zapis nie zwrócił wiersza (sprawdź uprawnienia RLS)",awayTag:"wyjazd",lblMatch:"Mecz",lblTime:"Godzina",lblSide:"Gospodarz / gość",sideHome:"U siebie",sideAway:"Wyjazd",profTitle:"Ustawienia profilu",lblCustomEd:"Własna nazwa redakcji",emailLbl:"Adres e-mail: ",profFail:"Nie udało się zapisać profilu",profSaved:"Zapisano profil"},
 en:{title:"Press Hub – accreditations",authSub:"Log in to open your accreditation dashboard.",authLogin:"Log in",authCreate:"Create account",authRegister:"Sign up",noAccount:"Don't have an account?",haveAccount:"Already have an account?",password:"Password",emailPh:"name@email.com",passPh:"At least 6 characters",editorial:"Outlet",otherFreelance:"Other / Freelance",edPh:"Enter outlet name",edErr:"Enter the outlet name.",authFail:"The operation failed.",accCreated:"Account created. Confirm your email address, then log in.",
 navCard:"Press card",navAcc:"Accreditations",navFix:"Schedule",navLinks:"Links",loggedAs:"Logged in as",profile:"Profile",logout:"Log out",close:"Close",cardAlt:"Press card",
-saveLocalFail:"Could not save the local copy",saveCloudFail:"Supabase save error – check your connection",loadCloudFail:"Supabase read error – using the local copy",
+saveLocalFail:"Could not save the local copy",saveCloudFail:"Supabase save error",loadCloudFail:"Supabase read error (local mode, no sync)",
 stPending:"Pending",stAccepted:"Accepted",stRejected:"Rejected",fAll:"All",fAccepted:"Accepted",fPending:"Pending",fRejected:"Rejected",sysOther:"Other",
 noDate:"No date",copied:"Copied",fieldEmpty:"The field is empty",copyFail:"Could not copy",
 cardTitle:"Press card",cardSub:"Always at hand at the gate and in forms",addPhoto:"Add a photo of your press card",changePhoto:"Change / upload photo",fullscreen:"Full screen",remove:"Delete",edit:"Edit",
@@ -163,7 +242,7 @@ accTitle:"Accreditations",accSub:"Requests for matches and events",addAcc:"+ Add
 lblEvent:"Event / match",phEvent:"e.g. Resovia – Jastrzębski Węgiel",lblDate:"Date",lblLeague:"League / discipline",phLeague:"e.g. PlusLiga, volleyball",lblSystem:"System",lblStatus:"Status",lblNotes:"Notes",cancel:"Cancel",save:"Save",savedAcc:"Accreditation saved",
 fixTitle:"Schedule",fixSub:"Matches of the teams you follow",addFix:"+ Add match",fixEmpty:"The schedule is empty.<br>Add a match of a team you want to photograph.",applyBtn:"Request accreditation",applied:"Request added",editFix:"Edit match",newFix:"New match",lblTeam:"Team / opponent",lblWhen:"Date and time",lblVenue:"Stadium / city",savedFix:"Match saved",delFixQ:"Remove this match from the schedule?",noteVenue:"Venue: ",noteStart:"Kick-off: ",
 linksTitle:"Links",linksSub:"Login panels and clubs' press pages",addLink:"+ Add link",setUrl:"Set URL",editLink:"Edit link",newLink:"New link",lblLinkName:"Name",lblUrl:"URL",delLinkQ:"Delete this link?",backup:"Backup",backupTxt:"Data syncs with Supabase. Export a JSON file as an additional backup.",exportBtn:"Export",importBtn:"Import",exported:"Database exported",importQ:"Import will replace all current data. Continue?",imported:"Data imported",badFile:"Invalid backup file",
-impBtn:"Import schedule (.ics)",impTitle:"Schedule import",lblClub:"My team",noTeam:"— none —",impFile:".ics file",impPaste:"Or paste the .ics calendar text",impParse:"Read matches",impNone:"No matches found in this calendar.",impFound:"Matches found: {n}",impDup:"Already in schedule",impAddBtn:"Add to schedule",impAdded:"Matches added: {n}",impNothing:"No matches selected",impAll:"Select / deselect all",impHint:"Uncheck away matches you do not want to add.",impReadFail:"Could not read the file",sp_football:"football",sp_basketball:"basketball",sp_volleyball:"volleyball",sp_hockey:"ice hockey",profTitle:"Profile settings",lblCustomEd:"Custom outlet name",emailLbl:"Email address: ",profFail:"Could not save the profile",profSaved:"Profile saved"}
+impBtn:"Import schedule (.ics)",impTitle:"Schedule import",lblClub:"My team",noTeam:"— none —",impFile:".ics file",impPaste:"Or paste the .ics calendar text",impParse:"Read matches",impNone:"No matches found in this calendar.",impFound:"Matches found: {n}",impDup:"Already in schedule",impAddBtn:"Add to schedule",impAdded:"Matches added: {n}",impNothing:"No matches selected",impAll:"Select / deselect all",impHint:"Uncheck away matches you do not want to add.",impReadFail:"Could not read the file",sp_football:"football",sp_basketball:"basketball",sp_volleyball:"volleyball",sp_hockey:"ice hockey",errTitle:"Enter the event name",errDate:"Enter a date",errName:"Enter a name",errUrl:"Invalid URL",errNotFound:"Entry not found – refresh the app",syncOffline:"No sync with Supabase – changes are local only. Refresh the page.",syncNoRow:"the save returned no row (check RLS permissions)",awayTag:"away",lblMatch:"Match",lblTime:"Time",lblSide:"Home / away",sideHome:"Home",sideAway:"Away",profTitle:"Profile settings",lblCustomEd:"Custom outlet name",emailLbl:"Email address: ",profFail:"Could not save the profile",profSaved:"Profile saved"}
 };
 var lang=(function(){try{return localStorage.getItem(LANG_KEY)==='en'?'en':'pl';}catch(e){return 'pl';}})();
 function t(k){var d=translations[lang]||translations.pl;return d[k]!==undefined?d[k]:(translations.pl[k]!==undefined?translations.pl[k]:k);}
@@ -194,28 +273,57 @@ if(ready)render();
 document.querySelectorAll('.langBtn').forEach(function(b){b.addEventListener('click',function(){setLang(b.getAttribute('data-lang'));});});
 
 
+var cloudOk=false,dirty=false,saveTimer=null,inflight=Promise.resolve(),entering=false;
+function errText(err){
+if(!err)return '';
+return [err.code?'['+err.code+']':'',err.message,err.details,err.hint].filter(Boolean).join(' | ')||String(err);
+}
+function reportErr(key,err){
+console.error(t(key),{code:err&&err.code,message:err&&err.message,details:err&&err.details,hint:err&&err.hint},err);
+toast(t(key)+': '+errText(err),10000);
+}
+function saveLocal(){
+try{localStorage.setItem(KEY,JSON.stringify(S));return true;}
+catch(e){
+try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{card:Object.assign({},S.card,{img:''})})));}catch(e2){}
+return false;
+}
+}
 function save(){
-try{localStorage.setItem(KEY,JSON.stringify(S));}
-catch(e){toast(t('saveLocalFail'));}
+saveLocal();
 if(!ready)return true;
-var snapshot=JSON.parse(JSON.stringify(S));
-saveQueue=saveQueue.then(async function(){
-var result=await supabase.from('app_data').upsert({id:1,data:snapshot},{onConflict:'id'});
-if(result.error)throw result.error;
-}).catch(function(err){
-console.error('Supabase save error:',err);
-toast(t('saveCloudFail'));
-});
+dirty=true;clearTimeout(saveTimer);
+saveTimer=setTimeout(function(){flushSave();},500);
 return true;
 }
-
+function flushSave(){
+clearTimeout(saveTimer);
+if(!dirty)return inflight;
+inflight=inflight.then(async function(){
+if(!dirty)return true;
+if(!cloudOk){dirty=false;toast(t('syncOffline'),10000);return false;}
+dirty=false;
+var snapshot=JSON.parse(JSON.stringify(S));
+try{
+var res=await supabase.from('app_data').upsert({id:1,data:snapshot},{onConflict:'id'}).select('id');
+if(res.error)throw res.error;
+if(!res.data||!res.data.length)throw {message:t('syncNoRow')};
+return true;
+}catch(err){dirty=true;reportErr('saveCloudFail',err);return false;}
+});
+return inflight;
+}
+function saveNow(){saveLocal();if(!ready)return Promise.resolve(false);dirty=true;return flushSave();}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&dirty&&cloudOk)flushSave();});
+window.addEventListener('pagehide',function(){if(dirty&&cloudOk)flushSave();});
 async function loadFromSupabase(){
-var result=await supabase.from('app_data').select('data').eq('id',1).maybeSingle();
-if(result.error)throw result.error;
-if(result.data&&result.data.data)return normalizeData(result.data.data);
+var res=await supabase.from('app_data').select('data').eq('id',1).maybeSingle();
+if(res.error)throw res.error;
+var d=res.data&&res.data.data;
+if(d&&typeof d==='object'&&Object.keys(d).length)return normalizeData(d);
 var local=loadLocal();
-var inserted=await supabase.from('app_data').upsert({id:1,data:local},{onConflict:'id'});
-if(inserted.error)throw inserted.error;
+var ins=await supabase.from('app_data').upsert({id:1,data:local},{onConflict:'id'}).select('id');
+if(ins.error)throw ins.error;
 return local;
 }
 
@@ -236,9 +344,9 @@ var BTN_GHOST=BTN+'bg-panel2 border border-line text-ink active:bg-line';
 var INPUT='w-full bg-bg border border-line rounded-xl px-3.5 py-3 text-ink placeholder-mute/60 focus:border-accent';
 var LABEL='block text-xs text-mute mb-1.5';
 
-function toast(msg){
-var t=$('toast');t.textContent=msg;t.classList.remove('hidden');
-clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.add('hidden');},2200);
+function toast(msg,ms){
+var el=$('toast');el.textContent=msg;el.classList.remove('hidden');
+clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.add('hidden');},ms||2200);
 }
 function fmtDate(d){
 if(!d)return t('noDate');
@@ -311,19 +419,27 @@ window.removeImg=function(){if(confirm(t('delPhotoQ'))){S.card.img='';save();ren
 window.openViewer=function(){if(!S.card.img)return;$('viewerImg').src=S.card.img;$('viewer').classList.remove('hidden');};
 window.closeViewer=function(){$('viewer').classList.add('hidden');};
 
+function compressImage(im){
+var tries=[[1400,0.82],[1200,0.72],[1000,0.65],[800,0.55]],u='';
+for(var i=0;i<tries.length;i++){
+var sc=Math.min(1,tries[i][0]/Math.max(im.width,im.height));
+var cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*sc));cv.height=Math.max(1,Math.round(im.height*sc));
+var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);
+u=cv.toDataURL('image/jpeg',tries[i][1]);
+if(u.length<=450000)break;
+}
+return u;
+}
 $('fileImg').addEventListener('change',function(e){
 var f=e.target.files[0];e.target.value='';
 if(!f)return;
 var r=new FileReader();
+r.onerror=function(){toast(t('imgFail'));};
 r.onload=function(){
 var im=new Image();
 im.onload=function(){
-var max=1600,sc=Math.min(1,max/Math.max(im.width,im.height));
-var cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);
-cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
-var old=S.card.img;S.card.img=cv.toDataURL('image/jpeg',0.85);
-if(!save())S.card.img=old;else toast(t('photoSaved'));
-renderCard();
+S.card.img=compressImage(im);renderCard();
+saveNow().then(function(ok){if(ok)toast(t('photoSaved'));});
 };
 im.onerror=function(){toast(t('imgFail'));};
 im.src=r.result;
@@ -333,7 +449,7 @@ r.readAsDataURL(f);
 
 function openModal(html){$('modalBox').innerHTML=html;$('modal').classList.remove('hidden');document.body.style.overflow='hidden';}
 window.closeModal=function(){$('modal').classList.add('hidden');document.body.style.overflow='';};
-function modalHead(t){return '<div class="flex items-center justify-between mb-4"><h2 class="text-lg font-semibold">'+t+'</h2><button type="button" onclick="closeModal()" class="w-9 h-9 rounded-full bg-panel2 text-xl" aria-label="'+t('close')+'">×</button></div>';}
+function modalHead(title){return '<div class="flex items-center justify-between mb-4"><h2 class="text-lg font-semibold">'+title+'</h2><button type="button" onclick="closeModal()" class="w-9 h-9 rounded-full bg-panel2 text-xl" aria-label="'+t('close')+'">×</button></div>';}
 function field(label,inner){return '<div><label class="'+LABEL+'">'+label+'</label>'+inner+'</div>';}
 function sel(name,opts,val){
 return '<select name="'+name+'" class="'+INPUT+'">'+opts.map(function(o){
@@ -378,8 +494,8 @@ var a=id?S.accreds.find(function(x){return x.id===id;}):null;
 var v=a||pre||{};
 openModal(modalHead(a?t('editAcc'):t('newAcc'))+
 '<form onsubmit="saveAcc(event,\''+(a?a.id:'')+'\')" class="space-y-3.5">'+
-field(t('lblEvent'),'<input name="title" required value="'+esc(v.title)+'" placeholder="'+t('phEvent')+'" class="'+INPUT+'">')+
-field(t('lblDate'),'<input type="date" name="date" value="'+esc(v.date)+'" class="'+INPUT+'">')+
+'<input type="hidden" name="fixtureId" value="'+esc(v.fixtureId)+'">'+field(t('lblEvent'),'<input name="title" required value="'+esc(v.title)+'" placeholder="'+t('phEvent')+'" class="'+INPUT+'">')+
+field(t('lblDate'),'<input type="date" name="date" required value="'+esc(v.date)+'" class="'+INPUT+'">')+
 field(t('lblLeague'),'<input name="league" value="'+esc(v.league)+'" placeholder="'+t('phLeague')+'" class="'+INPUT+'">')+
 '<div class="grid grid-cols-2 gap-3">'+field(t('lblSystem'),sel('system',SYSTEMS.map(function(x){return{v:x,l:sysLabel(x)};}),v.system||'Accreditto'))+
 field(t('lblStatus'),sel('status',Object.keys(STATUS).map(function(k){return{v:k,l:STATUS[k].label};}),v.status||'pending'))+'</div>'+
@@ -388,10 +504,12 @@ field(t('lblNotes'),'<textarea name="notes" rows="3" class="'+INPUT+'">'+esc(v.n
 };
 window.saveAcc=function(e,id){
 e.preventDefault();var f=new FormData(e.target);
-var data={title:f.get('title').trim(),date:f.get('date'),league:f.get('league').trim(),system:f.get('system'),status:f.get('status'),notes:f.get('notes').trim()};
-if(!data.title)return;
-if(id){var a=S.accreds.find(function(x){return x.id===id;});if(a)Object.assign(a,data);}
-else{data.id=uid('a_');S.accreds.push(data);}
+var data={title:nz(f.get('title')),date:nz(f.get('date')),league:nz(f.get('league')),system:SYSTEMS.indexOf(f.get('system'))>=0?f.get('system'):'Inne',status:STATUS[f.get('status')]?f.get('status'):'pending',notes:nz(f.get('notes'))};
+if(nz(f.get('fixtureId')))data.fixtureId=nz(f.get('fixtureId'));
+if(!data.title){toast(t('errTitle'));return;}
+if(!/^\d{4}-\d{2}-\d{2}$/.test(data.date)){toast(t('errDate'));return;}
+if(id){var a=S.accreds.find(function(x){return x.id===id;});if(!a){toast(t('errNotFound'));return;}Object.assign(a,data);}
+else{data.id=uniqueId('a_',S.accreds);S.accreds.push(data);}
 save();closeModal();if(tab!=='acc')showTab('acc');else renderAcc();toast(t('savedAcc'));
 };
 
@@ -461,7 +579,7 @@ r.readAsText(f);
 });
 };
 window.parseImport=function(){
-var have={};S.fixtures.forEach(function(m){have[fixKey(m.team,m.when)]=1;});
+var have={};S.fixtures.forEach(function(m){have[fixKey(m.title,m.when)]=1;});
 impEvents=parseICS($('impText').value).sort(function(a,b){return a.when.localeCompare(b.when);}).map(function(e){
 var k=fixKey(e.summary,e.when),dup=!!have[k];have[k]=1;
 return{summary:e.summary,when:e.when,venue:e.venue||'',dup:dup,on:!dup};
@@ -493,7 +611,7 @@ var sel2=document.querySelector('#modalBox [name=impTeam]');
 impTeam=sel2?sel2.value:impTeam;
 var pick=impEvents.filter(function(e){return e.on&&!e.dup;});
 if(!pick.length){toast(t('impNothing'));return;}
-pick.forEach(function(e){S.fixtures.push({id:uid('m_'),team:e.summary,when:e.when,venue:e.venue,teamId:impTeam});});
+pick.forEach(function(e){S.fixtures.push(buildFix({title:e.summary,when:e.when,venue:e.venue,teamId:impTeam}));});
 save();closeModal();fixFilter='all';
 if(tab!=='fix')showTab('fix');else renderFix();
 toast(t('impAdded').replace('{n}',pick.length));
@@ -506,7 +624,7 @@ var past=m.when&&new Date(m.when).getTime()<now-3*3600*1000;
 var exists=S.accreds.some(function(a){return a.fixtureId===m.id;});
 return '<tr class="border-t border-line align-top '+(past?'opacity-50':'')+'">'+
 '<td class="py-3 pr-3 whitespace-nowrap text-sm"><div class="font-medium">'+fmtDate(m.when).replace(/ \d{4}$/,'')+'</div><div class="text-mute">'+(fmtTime(m.when)||'–')+'</div></td>'+
-'<td class="py-3 pr-3 min-w-0"><div class="font-medium break-words">'+teamIcon(m.teamId)+esc(m.team)+'</div><div class="text-sm text-mute break-words">'+esc(m.venue)+'</div>'+
+'<td class="py-3 pr-3 min-w-0"><div class="font-medium break-words">'+fixIcon(m)+esc(m.title)+(m.isHome===false?' <span class="text-xs border border-line rounded-full px-2 py-0.5 text-mute align-middle">'+t('awayTag')+'</span>':'')+'</div><div class="text-sm text-mute break-words">'+esc([m.league,m.venue].filter(Boolean).join(' • '))+'</div>'+
 '<div class="flex gap-4 mt-2 text-sm"><button onclick="openFix(\''+m.id+'\')" class="text-accent">'+t('edit')+'</button><button onclick="delFix(\''+m.id+'\')" class="text-red-300">'+t('remove')+'</button></div></td>'+
 '<td class="py-3 text-right"><button onclick="applyFor(\''+m.id+'\')" class="rounded-lg px-3 py-2 text-xs font-medium '+(exists?'bg-panel2 border border-line text-mute':'bg-accent text-bg')+'">'+(exists?t('applied'):t('applyBtn'))+'</button></td></tr>';
 }).join('');
@@ -517,25 +635,32 @@ window.openFix=function(id){
 var m=id?S.fixtures.find(function(x){return x.id===id;}):null;var v=m||{};
 openModal(modalHead(m?t('editFix'):t('newFix'))+
 '<form onsubmit="saveFix(event,\''+(m?m.id:'')+'\')" class="space-y-3.5">'+
-field(t('lblTeam'),'<input name="team" required value="'+esc(v.team)+'" class="'+INPUT+'">')+
+field(t('lblMatch'),'<input name="title" required value="'+esc(v.title)+'" class="'+INPUT+'">')+
 field(t('lblClub'),sel('teamId',[{v:'',l:t('noTeam')}].concat(TEAMS.map(function(x){return{v:x.id,l:teamLabel(x)};})),v.teamId||''))+
-field(t('lblWhen'),'<input type="datetime-local" name="when" required value="'+esc(v.when&&v.when.length===10?v.when+'T00:00':v.when)+'" class="'+INPUT+'">')+
+'<div class="grid grid-cols-2 gap-3">'+field(t('lblDate'),'<input type="date" name="date" required value="'+esc(v.date)+'" class="'+INPUT+'">')+field(t('lblTime'),'<input type="time" name="time" value="'+esc(v.time)+'" class="'+INPUT+'">')+'</div>'+
 field(t('lblVenue'),'<input name="venue" value="'+esc(v.venue)+'" class="'+INPUT+'">')+
+field(t('lblLeague'),'<input name="league" value="'+esc(v.league)+'" placeholder="'+t('phLeague')+'" class="'+INPUT+'">')+
+field(t('lblSide'),sel('side',[{v:'',l:'—'},{v:'home',l:t('sideHome')},{v:'away',l:t('sideAway')}],v.isHome===true?'home':(v.isHome===false?'away':'')))+
 '<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">'+t('cancel')+'</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">'+t('save')+'</button></div></form>');
 };
 window.saveFix=function(e,id){
 e.preventDefault();var f=new FormData(e.target);
-var data={team:f.get('team').trim(),when:f.get('when'),venue:f.get('venue').trim(),teamId:f.get('teamId')||''};
-if(!data.team)return;
-if(id){var m=S.fixtures.find(function(x){return x.id===id;});if(m)Object.assign(m,data);}
-else{data.id=uid('m_');S.fixtures.push(data);}
+var title=nz(f.get('title')),date=nz(f.get('date')),time=nz(f.get('time')).slice(0,5);
+if(!title){toast(t('errTitle'));return;}
+if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast(t('errDate'));return;}
+if(!/^\d{2}:\d{2}$/.test(time))time='';
+var teamId=nz(f.get('teamId')),tm=teamById(teamId),side=f.get('side');
+var m=id?S.fixtures.find(function(x){return x.id===id;}):null;
+if(id&&!m){toast(t('errNotFound'));return;}
+var data={title:title,date:date,time:time,when:date+(time?'T'+time:''),venue:nz(f.get('venue')),league:nz(f.get('league')),teamId:teamId,team:tm?tm.name:(m&&!m.teamId?m.team||'':''),sport:tm?tm.sport:(m&&!m.teamId?m.sport||'':''),isHome:side==='home'?true:(side==='away'?false:null)};
+if(m)Object.assign(m,data);else S.fixtures.push(buildFix(data));
 save();closeModal();renderFix();toast(t('savedFix'));
 };
 window.delFix=function(id){if(!confirm(t('delFixQ')))return;S.fixtures=S.fixtures.filter(function(x){return x.id!==id;});save();renderFix();};
 window.applyFor=function(id){
 var m=S.fixtures.find(function(x){return x.id===id;});if(!m)return;
-var notes=[];if(m.venue)notes.push(t('noteVenue')+m.venue);if(fmtTime(m.when))notes.push(t('noteStart')+fmtTime(m.when));
-showTab('acc');openAcc(null,{title:m.team,date:(m.when||'').slice(0,10),notes:notes.join('\n'),status:'pending'});
+var notes=[];if(m.venue)notes.push(t('noteVenue')+m.venue);if(m.time)notes.push(t('noteStart')+m.time);
+showTab('acc');openAcc(null,{title:m.title,date:m.date,league:m.league,notes:notes.join('\n'),status:'pending',fixtureId:m.id});
 };
 
 function renderLinks(){
@@ -561,17 +686,19 @@ var l=id?S.links.find(function(x){return x.id===id;}):null;var v=l||{};
 openModal(modalHead(l?t('editLink'):t('newLink'))+
 '<form onsubmit="saveLink(event,\''+(l?l.id:'')+'\')" class="space-y-3.5">'+
 field(t('lblLinkName'),'<input name="name" required value="'+esc(v.name)+'" class="'+INPUT+'">')+
-field(t('lblUrl'),'<input name="url" type="url" value="'+esc(v.url)+'" placeholder="https://..." class="'+INPUT+'">')+
+field(t('lblUrl'),'<input name="url" type="text" inputmode="url" autocapitalize="off" autocorrect="off" value="'+esc(v.url)+'" placeholder="https://..." class="'+INPUT+'">')+
 '<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">'+t('cancel')+'</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">'+t('save')+'</button></div></form>');
 };
 window.saveLink=function(e,id){
-e.preventDefault();var f=new FormData(e.target),name=f.get('name').trim(),url=f.get('url').trim();
+e.preventDefault();var f=new FormData(e.target),name=nz(f.get('name')),url=nz(f.get('url'));
+if(!name){toast(t('errName'));return;}
 if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
-if(id){var l=S.links.find(function(x){return x.id===id;});if(l){l.name=name;l.url=url;}}
-else S.links.push({id:uid('l_'),name:name,url:url});
+if(url){try{new URL(url);}catch(err){toast(t('errUrl'));return;}}
+if(id){var l=S.links.find(function(x){return x.id===id;});if(!l){toast(t('errNotFound'));return;}l.name=name;l.url=url;}
+else S.links.push({id:uniqueId('l_',S.links),name:name,url:url});
 save();closeModal();renderLinks();
 };
-window.delLink=function(id){if(!confirm(t('delLinkQ')))return;S.links=S.links.filter(function(x){return x.id!==id;});save();renderLinks();};
+window.delLink=function(id){var l0=S.links.find(function(x){return x.id===id;});if(!l0||l0.builtin)return;if(!confirm(t('delLinkQ')))return;S.links=S.links.filter(function(x){return x.id!==id;});save();renderLinks();};
 
 window.exportDb=function(){
 var blob=new Blob([JSON.stringify({app:'press-hub',version:1,exported:new Date().toISOString(),data:S},null,2)],{type:'application/json'});
@@ -637,19 +764,23 @@ finally{$('authSubmit').disabled=false;}
 });
 
 async function enterApp(user){
+if(entering)return;entering=true;try{await enterApp2(user);}finally{entering=false;}
+}
+async function enterApp2(user){
 currentUser=user;
 $('authGate').classList.add('hidden');
 $('nav').classList.remove('hidden');
 $('appMain').classList.remove('hidden');
 $('headerEditorial').textContent=editorialFromMeta(user.user_metadata||{});
-ready=false;
-try{S=await loadFromSupabase();}
-catch(err){console.error('Supabase data error:',err);S=loadLocal();toast(t('loadCloudFail'));}
+ready=false;cloudOk=false;
+try{S=await loadFromSupabase();cloudOk=true;}
+catch(err){reportErr('loadCloudFail',err);S=loadLocal();}
 ready=true;showTab('card');
 }
 
 window.logout=async function(){
-ready=false;await supabase.auth.signOut();currentUser=null;
+try{await flushSave();}catch(e){}
+ready=false;cloudOk=false;await supabase.auth.signOut();currentUser=null;
 $('nav').classList.add('hidden');$('appMain').classList.add('hidden');
 $('authGate').classList.remove('hidden');$('authPassword').value='';
 setAuthMode('login');
@@ -682,7 +813,7 @@ if(r.error){showAuthError(r.error.message);return;}
 if(r.data.session)await enterApp(r.data.session.user);
 supabase.auth.onAuthStateChange(function(event){
 if(event==='SIGNED_OUT'){
-ready=false;currentUser=null;
+ready=false;cloudOk=false;currentUser=null;
 $('nav').classList.add('hidden');$('appMain').classList.add('hidden');
 $('authGate').classList.remove('hidden');
 }
