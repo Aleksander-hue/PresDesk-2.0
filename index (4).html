@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Press Hub – akredytacje</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = { theme: { extend: { colors: { bg:'#0c0f14', panel:'#151a22', panel2:'#1c222c', line:'#262e3a', ink:'#e8ecf2', mute:'#8b95a5', accent:'#7cc4ff' } } } };
+</script>
+<style>
+  html,body{background:#0c0f14;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+  body{padding-top:env(safe-area-inset-top,0px)}
+  input,select,textarea{font-size:16px!important;color-scheme:dark}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #7cc4ff;outline-offset:2px}
+  .safe-b{padding-bottom:calc(env(safe-area-inset-bottom,0px) + .25rem)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="text-ink min-h-screen">
+
+<nav id="nav" class="fixed bottom-0 inset-x-0 z-40 bg-panel/95 backdrop-blur border-t border-line safe-b md:top-0 md:bottom-auto md:border-t-0 md:border-b md:pt-1">
+  <div class="max-w-2xl mx-auto grid grid-cols-4">
+    <button data-tab="card" class="tab py-2.5 flex flex-col items-center gap-1 text-xs"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.6 1.8-2.4 3-2.4s2.4.8 3 2.4M14 10h4M14 13h3"/></svg>Legitymacja</button>
+    <button data-tab="acc" class="tab py-2.5 flex flex-col items-center gap-1 text-xs"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M9 5h6M9 3h6v4H9zM7 5H5v16h14V5h-2"/><path d="m9 14 2 2 4-4"/></svg>Akredytacje</button>
+    <button data-tab="fix" class="tab py-2.5 flex flex-col items-center gap-1 text-xs"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Terminarz</button>
+    <button data-tab="links" class="tab py-2.5 flex flex-col items-center gap-1 text-xs"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg>Linki</button>
+  </div>
+</nav>
+
+<main class="max-w-2xl mx-auto px-4 pt-5 pb-28 md:pt-24">
+  <section id="v-card" class="hidden"></section>
+  <section id="v-acc" class="hidden"></section>
+  <section id="v-fix" class="hidden"></section>
+  <section id="v-links" class="hidden"></section>
+</main>
+
+<!-- Podgląd legitymacji -->
+<div id="viewer" class="hidden fixed inset-0 z-[70] bg-black flex items-center justify-center" onclick="closeViewer()">
+  <img id="viewerImg" class="max-w-full max-h-full object-contain" alt="Legitymacja prasowa">
+  <button class="absolute right-4 bg-white/15 rounded-full w-11 h-11 text-2xl" style="top:calc(env(safe-area-inset-top,0px) + 1rem)" aria-label="Zamknij">×</button>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="hidden fixed inset-0 z-[60] bg-black/70 flex items-end md:items-center justify-center" onclick="if(event.target===this)closeModal()">
+  <div id="modalBox" class="bg-panel w-full md:max-w-lg rounded-t-3xl md:rounded-2xl border border-line max-h-[92vh] overflow-y-auto p-5" style="padding-bottom:calc(env(safe-area-inset-bottom,0px) + 1.25rem)"></div>
+</div>
+
+<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 z-[80] bg-ink text-bg text-sm font-medium px-4 py-2 rounded-full shadow-lg" style="bottom:calc(env(safe-area-inset-bottom,0px) + 5.5rem)"></div>
+
+<input type="file" id="fileImg" accept="image/*" class="hidden">
+<input type="file" id="fileImport" accept="application/json,.json" class="hidden">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+'use strict';
+
+/* ---------- Stan i zapis ---------- */
+var KEY = 'pressHub.v1';
+var SUPABASE_URL = 'https://mrsawjhmteidabkdrtpc.supabase.co';
+var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1yc2F3amhtdGVpZGFia2RydHBjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3Njc0NDQsImV4cCI6MjExMzM0MzQ0NH0.08ULR1puHnsU96ys5H5hs0--KImAYcierMYrs-hpz3U';
+var supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+var ready = false;
+var saveQueue = Promise.resolve();
+function defaults(){
+  return {
+    card: { img:'', name:'', outlet:'', number:'' },
+    accreds: [], fixtures: [],
+    links: [
+      { id:'l_accreditto', name:'Accreditto', url:'https://accreditto.com', builtin:true },
+      { id:'l_accred', name:'Accred', url:'', builtin:true }
+    ]
+  };
+}
+function normalizeData(raw){
+  var d = defaults();
+  if (raw && typeof raw === 'object') {
+    if (raw.card) d.card = Object.assign(d.card, raw.card);
+    if (Array.isArray(raw.accreds)) d.accreds = raw.accreds;
+    if (Array.isArray(raw.fixtures)) d.fixtures = raw.fixtures;
+    if (Array.isArray(raw.links) && raw.links.length) d.links = raw.links;
+  }
+  return d;
+}
+function loadLocal(){
+  try { return normalizeData(JSON.parse(localStorage.getItem(KEY))); }
+  catch(e) { return defaults(); }
+}
+var S = defaults();
+function save(){
+  // Lokalna kopia pomaga przy chwilowym braku internetu; głównym źródłem jest Supabase.
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(e) { toast('Nie udało się zapisać lokalnej kopii'); }
+  if (!ready) return true;
+  var snapshot = JSON.parse(JSON.stringify(S));
+  saveQueue = saveQueue.then(async function(){
+    var result = await supabase.from('app_data').upsert({ id: 1, data: snapshot }, { onConflict: 'id' });
+    if (result.error) throw result.error;
+  }).catch(function(err){
+    console.error('Supabase save error:', err);
+    toast('Błąd zapisu w Supabase – sprawdź połączenie');
+  });
+  return true;
+}
+async function loadFromSupabase(){
+  var result = await supabase.from('app_data').select('data').eq('id', 1).maybeSingle();
+  if (result.error) throw result.error;
+  if (result.data && result.data.data) return normalizeData(result.data.data);
+  // Pierwsze uruchomienie: przenieś ewentualne dane lokalne do rekordu id=1.
+  var local = loadLocal();
+  var inserted = await supabase.from('app_data').upsert({ id: 1, data: local }, { onConflict: 'id' });
+  if (inserted.error) throw inserted.error;
+  return local;
+}
+function uid(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function $(id){ return document.getElementById(id); }
+
+var STATUS = {
+  pending:{ label:'Oczekująca', dot:'bg-yellow-400', badge:'bg-yellow-400/15 text-yellow-300 border-yellow-400/30', bar:'bg-yellow-400', on:'bg-yellow-400 text-black' },
+  accepted:{ label:'Przyjęta', dot:'bg-green-400', badge:'bg-green-400/15 text-green-300 border-green-400/30', bar:'bg-green-400', on:'bg-green-400 text-black' },
+  rejected:{ label:'Odrzucona', dot:'bg-red-400', badge:'bg-red-400/15 text-red-300 border-red-400/30', bar:'bg-red-400', on:'bg-red-400 text-black' }
+};
+var SYSTEMS = ['Accreditto','Accred','Mail','Inne'];
+var filter = 'all', tab = 'card';
+
+var BTN = 'rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ';
+var BTN_PRIMARY = BTN + 'bg-accent text-bg active:bg-sky-300';
+var BTN_GHOST = BTN + 'bg-panel2 border border-line text-ink active:bg-line';
+var INPUT = 'w-full bg-bg border border-line rounded-xl px-3.5 py-3 text-ink placeholder-mute/60 focus:border-accent';
+var LABEL = 'block text-xs text-mute mb-1.5';
+
+/* ---------- Pomocnicze ---------- */
+function toast(msg){
+  var t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.add('hidden'); }, 2200);
+}
+function fmtDate(d){
+  if (!d) return 'Bez daty';
+  var dt = new Date(d.length === 10 ? d + 'T00:00' : d);
+  if (isNaN(dt)) return d;
+  return dt.toLocaleDateString('pl-PL', { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+}
+function fmtTime(d){
+  if (!d || d.length < 16) return '';
+  var dt = new Date(d); if (isNaN(dt)) return '';
+  return dt.toLocaleTimeString('pl-PL', { hour:'2-digit', minute:'2-digit' });
+}
+function copyText(text){
+  if (!text) { toast('Pole jest puste'); return; }
+  function fallback(){
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try { document.execCommand('copy'); toast('Skopiowano'); } catch(e){ toast('Nie udało się skopiować'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(function(){ toast('Skopiowano'); }, fallback);
+  } else fallback();
+}
+
+/* ---------- Nawigacja ---------- */
+function showTab(t){
+  tab = t;
+  ['card','acc','fix','links'].forEach(function(k){ $('v-' + k).classList.toggle('hidden', k !== t); });
+  document.querySelectorAll('.tab').forEach(function(b){
+    var on = b.dataset.tab === t;
+    b.classList.toggle('text-accent', on); b.classList.toggle('text-mute', !on);
+  });
+  render(); window.scrollTo(0, 0);
+}
+document.querySelectorAll('.tab').forEach(function(b){ b.addEventListener('click', function(){ showTab(b.dataset.tab); }); });
+
+function render(){
+  if (tab === 'card') renderCard();
+  else if (tab === 'acc') renderAcc();
+  else if (tab === 'fix') renderFix();
+  else renderLinks();
+}
+function heading(title, sub, action){
+  return '<div class="flex items-end justify-between gap-3 mb-5"><div><h1 class="text-2xl font-semibold tracking-tight">' + title + '</h1>' +
+    (sub ? '<p class="text-sm text-mute mt-0.5">' + sub + '</p>' : '') + '</div>' + (action || '') + '</div>';
+}
+
+/* ---------- 1. Legitymacja ---------- */
+function renderCard(){
+  var c = S.card;
+  var img = c.img
+    ? '<button onclick="openViewer()" class="block w-full" aria-label="Powiększ legitymację"><img src="' + c.img + '" alt="Legitymacja prasowa" class="w-full max-h-72 object-contain bg-black/40"></button>'
+    : '<button onclick="pickImg()" class="w-full h-48 flex flex-col items-center justify-center gap-2 text-mute"><svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.4" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="text-sm">Dodaj zdjęcie legitymacji</span></button>';
+  function row(id, label, ph){
+    return '<div><label class="' + LABEL + '" for="f_' + id + '">' + label + '</label><div class="flex gap-2">' +
+      '<input id="f_' + id + '" value="' + esc(c[id]) + '" placeholder="' + ph + '" oninput="cardField(\'' + id + '\',this.value)" class="' + INPUT + '" autocomplete="off">' +
+      '<button onclick="copyField(\'' + id + '\')" class="' + BTN_GHOST + 'shrink-0">Kopiuj</button></div></div>';
+  }
+  $('v-card').innerHTML = heading('Legitymacja', 'Zawsze pod ręką przy bramce i w formularzach') +
+    '<div class="bg-panel border border-line rounded-2xl overflow-hidden">' + img +
+    '<div class="flex gap-2 p-3 border-t border-line"><button onclick="pickImg()" class="' + BTN_GHOST + 'flex-1">' + (c.img ? 'Zmień zdjęcie' : 'Wgraj zdjęcie') + '</button>' +
+    (c.img ? '<button onclick="openViewer()" class="' + BTN_PRIMARY + 'flex-1">Pełny ekran</button><button onclick="removeImg()" class="' + BTN_GHOST + 'text-red-300" aria-label="Usuń zdjęcie">Usuń</button>' : '') + '</div></div>' +
+    '<div class="bg-panel border border-line rounded-2xl p-4 mt-4 space-y-4">' +
+    row('name', 'Imię i nazwisko', 'np. Jan Kowalski') + row('outlet', 'Nazwa redakcji', 'np. Foto Sport') + row('number', 'Numer legitymacji', 'np. 123/2026') + '</div>';
+}
+window.cardField = function(k, v){ S.card[k] = v; save(); };
+window.copyField = function(k){ copyText(S.card[k]); };
+window.pickImg = function(){ $('fileImg').click(); };
+window.removeImg = function(){ if (confirm('Usunąć zdjęcie legitymacji?')) { S.card.img = ''; save(); renderCard(); } };
+window.openViewer = function(){ if (!S.card.img) return; $('viewerImg').src = S.card.img; $('viewer').classList.remove('hidden'); };
+window.closeViewer = function(){ $('viewer').classList.add('hidden'); };
+$('fileImg').addEventListener('change', function(e){
+  var f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    var im = new Image();
+    im.onload = function(){
+      var max = 1600, sc = Math.min(1, max / Math.max(im.width, im.height));
+      var cv = document.createElement('canvas'); cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+      var old = S.card.img; S.card.img = cv.toDataURL('image/jpeg', 0.85);
+      if (!save()) S.card.img = old; else toast('Zapisano zdjęcie');
+      renderCard();
+    };
+    im.onerror = function(){ toast('Nie udało się odczytać obrazu'); };
+    im.src = r.result;
+  };
+  r.readAsDataURL(f);
+});
+
+/* ---------- Modal ---------- */
+function openModal(html){ $('modalBox').innerHTML = html; $('modal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+window.closeModal = function(){ $('modal').classList.add('hidden'); document.body.style.overflow = ''; };
+function modalHead(t){ return '<div class="flex items-center justify-between mb-4"><h2 class="text-lg font-semibold">' + t + '</h2><button type="button" onclick="closeModal()" class="w-9 h-9 rounded-full bg-panel2 text-xl" aria-label="Zamknij">×</button></div>'; }
+function field(label, inner){ return '<div><label class="' + LABEL + '">' + label + '</label>' + inner + '</div>'; }
+function sel(name, opts, val){
+  return '<select name="' + name + '" class="' + INPUT + '">' + opts.map(function(o){
+    var v = o.v !== undefined ? o.v : o, l = o.l !== undefined ? o.l : o;
+    return '<option value="' + esc(v) + '"' + (v === val ? ' selected' : '') + '>' + esc(l) + '</option>';
+  }).join('') + '</select>';
+}
+
+/* ---------- 2. Akredytacje ---------- */
+function renderAcc(){
+  var filters = [['all','Wszystkie'],['accepted','Przyjęte'],['pending','Oczekujące'],['rejected','Odrzucone']];
+  var counts = { all: S.accreds.length };
+  Object.keys(STATUS).forEach(function(k){ counts[k] = S.accreds.filter(function(a){ return a.status === k; }).length; });
+  var list = S.accreds.filter(function(a){ return filter === 'all' || a.status === filter; })
+    .sort(function(a,b){ return (a.date || '9999').localeCompare(b.date || '9999'); });
+  var chips = '<div class="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 mb-4">' + filters.map(function(f){
+    var on = filter === f[0];
+    return '<button onclick="setFilter(\'' + f[0] + '\')" class="shrink-0 rounded-full px-4 py-2 text-sm border ' +
+      (on ? 'bg-ink text-bg border-ink font-medium' : 'bg-panel text-mute border-line') + '">' + f[1] + ' <span class="opacity-70">' + counts[f[0]] + '</span></button>';
+  }).join('') + '</div>';
+  var cards = list.length ? list.map(accCard).join('') :
+    '<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">' + (S.accreds.length ? 'Brak akredytacji w tym filtrze.' : 'Nie masz jeszcze żadnych akredytacji.<br>Dodaj pierwszą przyciskiem powyżej.') + '</div>';
+  $('v-acc').innerHTML = heading('Akredytacje', 'Wnioski na mecze i wydarzenia', '<button onclick="openAcc()" class="' + BTN_PRIMARY + '">+ Dodaj akredytację</button>') + chips + '<div class="space-y-3">' + cards + '</div>';
+}
+function accCard(a){
+  var st = STATUS[a.status] || STATUS.pending;
+  var meta = [a.league, a.system].filter(Boolean).map(esc).join(' • ');
+  var quick = Object.keys(STATUS).map(function(k){
+    var on = a.status === k;
+    return '<button onclick="setStatus(\'' + a.id + '\',\'' + k + '\')" class="flex-1 rounded-lg py-2 text-xs font-medium ' + (on ? STATUS[k].on : 'bg-panel2 text-mute border border-line') + '">' + STATUS[k].label + '</button>';
+  }).join('');
+  return '<article class="bg-panel border border-line rounded-2xl overflow-hidden flex"><div class="w-1.5 ' + st.bar + '"></div><div class="flex-1 p-4 min-w-0">' +
+    '<div class="flex items-start justify-between gap-3"><h3 class="font-semibold leading-snug break-words">' + esc(a.title) + '</h3>' +
+    '<span class="shrink-0 text-xs border rounded-full px-2.5 py-1 ' + st.badge + '">' + st.label + '</span></div>' +
+    '<p class="text-sm text-mute mt-1">' + fmtDate(a.date) + (meta ? ' • ' + meta : '') + '</p>' +
+    (a.notes ? '<p class="text-sm mt-2 whitespace-pre-line break-words text-ink/90">' + esc(a.notes) + '</p>' : '') +
+    '<div class="flex gap-1.5 mt-3">' + quick + '</div>' +
+    '<div class="flex gap-4 mt-3 text-sm"><button onclick="openAcc(\'' + a.id + '\')" class="text-accent">Edytuj</button><button onclick="delAcc(\'' + a.id + '\')" class="text-red-300">Usuń</button></div>' +
+    '</div></article>';
+}
+window.setFilter = function(f){ filter = f; renderAcc(); };
+window.setStatus = function(id, s){
+  var a = S.accreds.find(function(x){ return x.id === id; }); if (!a) return;
+  a.status = s; save(); renderAcc();
+};
+window.delAcc = function(id){
+  if (!confirm('Usunąć tę akredytację?')) return;
+  S.accreds = S.accreds.filter(function(x){ return x.id !== id; }); save(); renderAcc();
+};
+window.openAcc = function(id, pre){
+  var a = id ? S.accreds.find(function(x){ return x.id === id; }) : null;
+  var v = a || pre || {};
+  openModal(modalHead(a ? 'Edytuj akredytację' : 'Nowa akredytacja') +
+    '<form onsubmit="saveAcc(event,\'' + (a ? a.id : '') + '\')" class="space-y-3.5">' +
+    field('Wydarzenie / mecz', '<input name="title" required value="' + esc(v.title) + '" placeholder="np. Resovia – Jastrzębski Węgiel" class="' + INPUT + '">') +
+    field('Data', '<input type="date" name="date" value="' + esc(v.date) + '" class="' + INPUT + '">') +
+    field('Liga / dyscyplina', '<input name="league" value="' + esc(v.league) + '" placeholder="np. PlusLiga, siatkówka" class="' + INPUT + '">') +
+    '<div class="grid grid-cols-2 gap-3">' + field('System', sel('system', SYSTEMS, v.system || 'Accreditto')) +
+    field('Status', sel('status', Object.keys(STATUS).map(function(k){ return { v:k, l:STATUS[k].label }; }), v.status || 'pending')) + '</div>' +
+    field('Notatki', '<textarea name="notes" rows="3" placeholder="np. zbiórka 17:30, strefa media, wejście B" class="' + INPUT + '">' + esc(v.notes) + '</textarea>') +
+    '<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="' + BTN_GHOST + 'flex-1">Anuluj</button><button type="submit" class="' + BTN_PRIMARY + 'flex-1">Zapisz</button></div></form>');
+};
+window.saveAcc = function(e, id){
+  e.preventDefault();
+  var f = new FormData(e.target);
+  var data = { title: f.get('title').trim(), date: f.get('date'), league: f.get('league').trim(), system: f.get('system'), status: f.get('status'), notes: f.get('notes').trim() };
+  if (!data.title) return;
+  if (id) { var a = S.accreds.find(function(x){ return x.id === id; }); if (a) Object.assign(a, data); }
+  else { data.id = uid('a_'); S.accreds.push(data); }
+  save(); closeModal(); if (tab !== 'acc') showTab('acc'); else renderAcc();
+  toast('Zapisano akredytację');
+};
+
+/* ---------- 3. Terminarz ---------- */
+function renderFix(){
+  var now = Date.now();
+  var list = S.fixtures.slice().sort(function(a,b){ return (a.when || '9999').localeCompare(b.when || '9999'); });
+  var rows = list.length ? list.map(function(m){
+    var past = m.when && new Date(m.when).getTime() < now - 3 * 3600 * 1000;
+    var exists = S.accreds.some(function(a){ return a.fixtureId === m.id; });
+    return '<tr class="border-t border-line align-top ' + (past ? 'opacity-50' : '') + '">' +
+      '<td class="py-3 pr-3 whitespace-nowrap text-sm"><div class="font-medium">' + fmtDate(m.when).replace(/ \d{4}$/, '') + '</div><div class="text-mute">' + (fmtTime(m.when) || '–') + '</div></td>' +
+      '<td class="py-3 pr-3 min-w-0"><div class="font-medium break-words">' + esc(m.team) + '</div><div class="text-sm text-mute break-words">' + esc(m.venue) + '</div>' +
+      '<div class="flex gap-4 mt-2 text-sm"><button onclick="openFix(\'' + m.id + '\')" class="text-accent">Edytuj</button><button onclick="delFix(\'' + m.id + '\')" class="text-red-300">Usuń</button></div></td>' +
+      '<td class="py-3 text-right"><button onclick="applyFor(\'' + m.id + '\')" class="rounded-lg px-3 py-2 text-xs font-medium ' + (exists ? 'bg-panel2 border border-line text-mute' : 'bg-accent text-bg') + '">' + (exists ? 'Wniosek dodany' : 'Wnioskuj o akredytację') + '</button></td></tr>';
+  }).join('') : '';
+  $('v-fix').innerHTML = heading('Terminarz', 'Mecze drużyn, które śledzisz', '<button onclick="openFix()" class="' + BTN_PRIMARY + '">+ Dodaj mecz</button>') +
+    (list.length ? '<div class="bg-panel border border-line rounded-2xl px-4 overflow-x-auto"><table class="w-full"><tbody>' + rows + '</tbody></table></div>'
+      : '<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">Terminarz jest pusty.<br>Dodaj mecz drużyny, którą chcesz fotografować.</div>');
+}
+window.openFix = function(id){
+  var m = id ? S.fixtures.find(function(x){ return x.id === id; }) : null; var v = m || {};
+  openModal(modalHead(m ? 'Edytuj mecz' : 'Nowy mecz') +
+    '<form onsubmit="saveFix(event,\'' + (m ? m.id : '') + '\')" class="space-y-3.5">' +
+    field('Drużyna / rywal', '<input name="team" required value="' + esc(v.team) + '" placeholder="np. Stal Rzeszów – Resovia" class="' + INPUT + '">') +
+    field('Data i godzina', '<input type="datetime-local" name="when" required value="' + esc(v.when) + '" class="' + INPUT + '">') +
+    field('Stadion / miasto', '<input name="venue" value="' + esc(v.venue) + '" placeholder="np. Hala Podpromie, Rzeszów" class="' + INPUT + '">') +
+    '<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="' + BTN_GHOST + 'flex-1">Anuluj</button><button type="submit" class="' + BTN_PRIMARY + 'flex-1">Zapisz</button></div></form>');
+};
+window.saveFix = function(e, id){
+  e.preventDefault();
+  var f = new FormData(e.target);
+  var data = { team: f.get('team').trim(), when: f.get('when'), venue: f.get('venue').trim() };
+  if (!data.team) return;
+  if (id) { var m = S.fixtures.find(function(x){ return x.id === id; }); if (m) Object.assign(m, data); }
+  else { data.id = uid('m_'); S.fixtures.push(data); }
+  save(); closeModal(); renderFix(); toast('Zapisano mecz');
+};
+window.delFix = function(id){
+  if (!confirm('Usunąć ten mecz z terminarza?')) return;
+  S.fixtures = S.fixtures.filter(function(x){ return x.id !== id; }); save(); renderFix();
+};
+window.applyFor = function(id){
+  var m = S.fixtures.find(function(x){ return x.id === id; }); if (!m) return;
+  var notes = [];
+  if (m.venue) notes.push('Obiekt: ' + m.venue);
+  if (fmtTime(m.when)) notes.push('Początek meczu: ' + fmtTime(m.when));
+  showTab('acc');
+  openAcc(null, { title: m.team, date: (m.when || '').slice(0, 10), notes: notes.join('\n'), status: 'pending' });
+  // powiązanie wniosku z meczem
+  var form = $('modalBox').querySelector('form');
+  if (form) form.addEventListener('submit', function(){
+    setTimeout(function(){
+      var last = S.accreds[S.accreds.length - 1];
+      if (last && last.title === m.team && !last.fixtureId) { last.fixtureId = m.id; save(); }
+    }, 0);
+  });
+};
+
+/* ---------- 4. Linki ---------- */
+function renderLinks(){
+  var tiles = S.links.map(function(l){
+    var has = !!l.url, host = '';
+    try { host = new URL(l.url).hostname.replace(/^www\./, ''); } catch(e) {}
+    var inner = '<div class="w-11 h-11 rounded-xl bg-panel2 border border-line flex items-center justify-center text-lg font-semibold text-accent">' + esc((l.name || '?').charAt(0).toUpperCase()) + '</div>' +
+      '<div class="mt-3 font-medium break-words">' + esc(l.name) + '</div><div class="text-xs text-mute break-all mt-0.5">' + (has ? esc(host || l.url) : 'Ustaw adres URL') + '</div>';
+    var main = has ? '<a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer" class="block p-4 flex-1">' + inner + '</a>'
+      : '<button onclick="openLink(\'' + l.id + '\')" class="block p-4 flex-1 text-left">' + inner + '</button>';
+    return '<div class="bg-panel border border-line rounded-2xl flex flex-col">' + main +
+      '<div class="flex gap-4 px-4 pb-3 text-sm"><button onclick="openLink(\'' + l.id + '\')" class="text-accent">Edytuj</button>' +
+      (l.builtin ? '' : '<button onclick="delLink(\'' + l.id + '\')" class="text-red-300">Usuń</button>') + '</div></div>';
+  }).join('');
+  $('v-links').innerHTML = heading('Linki', 'Panele logowania i strony prasowe klubów', '<button onclick="openLink()" class="' + BTN_PRIMARY + '">+ Dodaj link</button>') +
+    '<div class="grid grid-cols-2 gap-3">' + tiles + '</div>' +
+    '<div class="bg-panel border border-line rounded-2xl p-4 mt-8"><h2 class="font-semibold">Kopia zapasowa</h2>' +
+    '<p class="text-sm text-mute mt-1">Dane synchronizują się z Supabase. Eksportuj plik JSON jako dodatkową kopię zapasową.</p>' +
+    '<div class="flex gap-2 mt-3"><button onclick="exportDb()" class="' + BTN_PRIMARY + 'flex-1">Eksportuj</button><button onclick="$(\'fileImport\').click()" class="' + BTN_GHOST + 'flex-1">Importuj</button></div></div>';
+}
+window.$ = $;
+window.openLink = function(id){
+  var l = id ? S.links.find(function(x){ return x.id === id; }) : null; var v = l || {};
+  openModal(modalHead(l ? 'Edytuj link' : 'Nowy link') +
+    '<form onsubmit="saveLink(event,\'' + (l ? l.id : '') + '\')" class="space-y-3.5">' +
+    field('Nazwa', '<input name="name" required value="' + esc(v.name) + '" placeholder="np. Panel prasowy Stali Rzeszów" class="' + INPUT + '">') +
+    field('Adres URL', '<input name="url" type="url" inputmode="url" value="' + esc(v.url) + '" placeholder="https://..." class="' + INPUT + '" autocapitalize="off" autocorrect="off">') +
+    '<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="' + BTN_GHOST + 'flex-1">Anuluj</button><button type="submit" class="' + BTN_PRIMARY + 'flex-1">Zapisz</button></div></form>');
+};
+window.saveLink = function(e, id){
+  e.preventDefault();
+  var f = new FormData(e.target);
+  var name = f.get('name').trim(), url = f.get('url').trim();
+  if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+  if (id) { var l = S.links.find(function(x){ return x.id === id; }); if (l) { l.name = name; l.url = url; } }
+  else S.links.push({ id: uid('l_'), name: name, url: url });
+  save(); closeModal(); renderLinks();
+};
+window.delLink = function(id){
+  if (!confirm('Usunąć ten link?')) return;
+  S.links = S.links.filter(function(x){ return x.id !== id; }); save(); renderLinks();
+};
+
+/* ---------- Eksport / import ---------- */
+window.exportDb = function(){
+  var blob = new Blob([JSON.stringify({ app:'press-hub', version:1, exported:new Date().toISOString(), data:S }, null, 2)], { type:'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'press-hub-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  toast('Wyeksportowano bazę');
+};
+$('fileImport').addEventListener('change', function(e){
+  var f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    try {
+      var j = JSON.parse(r.result), d = j && j.data ? j.data : j;
+      if (!d || typeof d !== 'object' || (!d.card && !d.accreds && !d.fixtures && !d.links)) throw new Error('format');
+      if (!confirm('Import zastąpi wszystkie obecne dane. Kontynuować?')) return;
+      var n = defaults();
+      if (d.card) n.card = Object.assign(n.card, d.card);
+      if (Array.isArray(d.accreds)) n.accreds = d.accreds;
+      if (Array.isArray(d.fixtures)) n.fixtures = d.fixtures;
+      if (Array.isArray(d.links) && d.links.length) n.links = d.links;
+      S = n; save(); render(); toast('Zaimportowano dane');
+    } catch(err){ toast('Nieprawidłowy plik kopii zapasowej'); }
+  };
+  r.readAsText(f);
+});
+
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { closeModal(); closeViewer(); } });
+
+(async function init(){
+  try {
+    S = await loadFromSupabase();
+    ready = true;
+    showTab('card');
+  } catch(err) {
+    console.error('Supabase load error:', err);
+    S = loadLocal();
+    ready = true;
+    showTab('card');
+    toast('Nie udało się połączyć z Supabase – używam kopii lokalnej');
+  }
+})();
+})();
+</script>
+</body>
+</html>
