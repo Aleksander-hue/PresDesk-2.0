@@ -124,20 +124,29 @@ links:[
 function nz(v){return v==null?'':String(v).trim();}
 function uniqueId(p,list){var id;do{id=uid(p);}while(list.some(function(x){return x.id===id;}));return id;}
 function ensureIds(list,prefix){var seen={};list.forEach(function(x){var id=nz(x.id);while(!/^[\w-]+$/.test(id)||seen[id])id=uid(prefix);x.id=id;seen[id]=1;});return list;}
+function fold(s){return nz(s).toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
 function sportKey(s){
-s=nz(s).toLowerCase();
-if(/pi[łl]k|foot|soccer/.test(s))return 'football';
+s=fold(s);
+if(/reczn|handball/.test(s))return '';
+if(/pilk|foot|soccer/.test(s))return 'football';
 if(/kosz|basket/.test(s))return 'basketball';
 if(/siat|volley/.test(s))return 'volleyball';
 if(/hok|hockey/.test(s))return 'hockey';
 return '';
 }
-function findTeam(name,sport){
-var n=nz(name).toLowerCase();if(!n)return null;
-var sk=sportKey(sport);
-var c=TEAMS.filter(function(x){var xn=x.name.toLowerCase();return xn===n||xn.split(' ')[0]===n;});
+function findTeam(name,sport,league){
+var raw=nz(name),paren=(/\(([^)]*)\)/.exec(raw)||[])[1]||'';
+var sk=sportKey(sport)||sportKey(paren)||sportKey(league);
+var base=fold(raw.replace(/\([^)]*\)/g,' '));
+if(!base){var bySport=sk?TEAMS.filter(function(x){return x.sport===sk;}):[];return bySport.length===1?bySport[0]:null;}
+var c=TEAMS.filter(function(x){var xn=fold(x.name);return xn===base||base.indexOf(xn)===0||xn.indexOf(base+' ')===0;});
 if(sk){var s2=c.filter(function(x){return x.sport===sk;});if(s2.length)return s2[0];}
 return c.length===1?c[0]:null;
+}
+function matchesTeam(m,id){
+if(m.teamId)return m.teamId===id;
+var x=findTeam(m.team,m.sport,m.league);
+return !!x&&x.id===id;
 }
 function parseDT(d,tv){
 d=nz(d);tv=nz(tv);var date='',time='',m,x;
@@ -158,7 +167,7 @@ if(!title&&nz(m.home)&&nz(m.away))title=nz(m.home)+' – '+nz(m.away);
 if(!title)title=nz(m.team);
 var dt=parseDT(m.date||m.startDate||m.start||m.datetime||m.when,m.time||m.startTime);
 var teamName=ours?'':nz(m.team)||nz(m.club);
-var tm=teamById(m.teamId)||findTeam(teamName,m.sport);
+var tm=teamById(m.teamId)||findTeam(teamName,m.sport,m.league||m.competition);
 var o=Object.assign({},m);
 ['name','match','summary','startDate','start','datetime','location','stadium','place','startTime','club','competition'].forEach(function(k){delete o[k];});
 o.title=title;o.date=dt.date;o.time=dt.time;o.when=dt.date?dt.date+(dt.time?'T'+dt.time:''):'';
@@ -618,7 +627,7 @@ toast(t('impAdded').replace('{n}',pick.length));
 };
 function renderFix(){
 var now=Date.now();
-var list=S.fixtures.slice().sort(function(a,b){return(a.when||'9999').localeCompare(b.when||'9999');}).filter(function(m){return fixFilter==='all'||m.teamId===fixFilter;});
+var list=S.fixtures.slice().sort(function(a,b){return(a.when||'9999').localeCompare(b.when||'9999');}).filter(function(m){return fixFilter==='all'||matchesTeam(m,fixFilter);});
 var rows=list.map(function(m){
 var past=m.when&&new Date(m.when).getTime()<now-3*3600*1000;
 var exists=S.accreds.some(function(a){return a.fixtureId===m.id;});
