@@ -22,29 +22,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </head>
 <body class="text-ink min-h-screen">
 
-<div id="authGate" class="min-h-screen flex items-center justify-center px-4 py-10">
+<div id="authGate" class="relative min-h-screen flex items-center justify-center px-4 py-10"><div class="absolute right-4" style="top:calc(env(safe-area-inset-top,0px) + 1rem)"><span class="inline-flex rounded-xl border border-line bg-panel2 text-xs overflow-hidden"><button type="button" data-lang="pl" class="langBtn px-2.5 py-2">PL</button><button type="button" data-lang="en" class="langBtn px-2.5 py-2 border-l border-line">EN</button></span></div>
 <div class="w-full max-w-md bg-panel border border-line rounded-3xl p-6 shadow-2xl">
 <div class="mb-6">
 <div class="text-accent text-sm font-semibold tracking-widest uppercase">PresDesk</div>
 <h1 id="authTitle" class="text-2xl font-semibold mt-2">Zaloguj się</h1>
-<p class="text-sm text-mute mt-1">Zaloguj się, aby przejść do panelu akredytacji.</p>
+<p class="text-sm text-mute mt-1" data-i18n="authSub">Zaloguj się, aby przejść do panelu akredytacji.</p>
 </div>
 <form id="authForm" class="space-y-4">
 <div>
 <label class="block text-xs text-mute mb-1.5" for="authEmail">E-mail</label>
-<input id="authEmail" type="email" required autocomplete="email" class="w-full bg-bg border border-line rounded-xl px-3.5 py-3" placeholder="adres@email.pl">
+<input id="authEmail" type="email" required autocomplete="email" class="w-full bg-bg border border-line rounded-xl px-3.5 py-3" placeholder="adres@email.pl" data-i18n-ph="emailPh">
 </div>
 <div>
-<label class="block text-xs text-mute mb-1.5" for="authPassword">Hasło</label>
-<input id="authPassword" type="password" required minlength="6" autocomplete="current-password" class="w-full bg-bg border border-line rounded-xl px-3.5 py-3" placeholder="Minimum 6 znaków">
+<label class="block text-xs text-mute mb-1.5" for="authPassword" data-i18n="password">Hasło</label>
+<input id="authPassword" type="password" required minlength="6" autocomplete="current-password" class="w-full bg-bg border border-line rounded-xl px-3.5 py-3" placeholder="Minimum 6 znaków" data-i18n-ph="passPh">
 </div>
 <div id="authEditorialWrap" class="hidden space-y-2">
-<label class="block text-xs text-mute" for="authEditorial">Redakcja</label>
+<label class="block text-xs text-mute" for="authEditorial" data-i18n="editorial">Redakcja</label>
 <select id="authEditorial" class="w-full bg-bg border border-line rounded-xl px-3.5 py-3">
 <option value="SektorZ">SektorZ</option>
-<option value="Inna / Freelance">Inna / Freelance</option>
+<option value="Inna / Freelance" data-i18n="otherFreelance">Inna / Freelance</option>
 </select>
-<input id="authEditorialCustom" class="hidden w-full bg-bg border border-line rounded-xl px-3.5 py-3" placeholder="Wpisz nazwę redakcji">
+<input id="authEditorialCustom" class="hidden w-full bg-bg border border-line rounded-xl px-3.5 py-3" placeholder="Wpisz nazwę redakcji" data-i18n-ph="edPh">
 </div>
 <p id="authError" class="hidden text-sm text-red-300"></p>
 <button id="authSubmit" class="w-full rounded-xl px-4 py-3 font-semibold bg-accent text-bg">Zaloguj się</button>
@@ -58,22 +58,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 <nav id="nav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-panel/95 backdrop-blur border-t border-line safe-b md:top-0 md:bottom-auto md:border-t-0 md:border-b md:pt-1">
 <div class="max-w-2xl mx-auto grid grid-cols-4">
-<button data-tab="card" class="tab py-2.5 flex flex-col items-center gap-1 text-xs">Legitymacja</button>
-<button data-tab="acc" class="tab py-2.5 flex flex-col items-center gap-1 text-xs">Akredytacje</button>
-<button data-tab="fix" class="tab py-2.5 flex flex-col items-center gap-1 text-xs">Terminarz</button>
-<button data-tab="links" class="tab py-2.5 flex flex-col items-center gap-1 text-xs">Linki</button>
+<button data-tab="card" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navCard">Legitymacja</button>
+<button data-tab="acc" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navAcc">Akredytacje</button>
+<button data-tab="fix" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navFix">Terminarz</button>
+<button data-tab="links" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navLinks">Linki</button>
 </div>
 </nav>
 
 <main id="appMain" class="hidden max-w-2xl mx-auto px-4 pt-5 pb-28 md:pt-24">
 <div id="appHeader" class="flex items-center justify-between gap-3 mb-5 border-b border-line pb-4">
 <div class="min-w-0">
-<div class="text-xs text-mute">Zalogowano jako</div>
+<div class="text-xs text-mute" data-i18n="loggedAs">Zalogowano jako</div>
 <div id="headerEditorial" class="font-semibold truncate">SektorZ</div>
 </div>
-<div class="flex gap-2 shrink-0">
-<button onclick="editProfile()" class="rounded-xl px-3 py-2 text-xs bg-panel2 border border-line">Profil</button>
-<button onclick="logout()" class="rounded-xl px-3 py-2 text-xs bg-panel2 border border-line">Wyloguj</button>
+<div class="flex gap-2 shrink-0 items-center"><span class="inline-flex rounded-xl border border-line bg-panel2 text-xs overflow-hidden"><button type="button" data-lang="pl" class="langBtn px-2.5 py-2">PL</button><button type="button" data-lang="en" class="langBtn px-2.5 py-2 border-l border-line">EN</button></span>
+<button onclick="editProfile()" class="rounded-xl px-3 py-2 text-xs bg-panel2 border border-line" data-i18n="profile">Profil</button>
+<button onclick="logout()" class="rounded-xl px-3 py-2 text-xs bg-panel2 border border-line" data-i18n="logout">Wyloguj</button>
 </div>
 </div>
 <section id="v-card" class="hidden"></section>
@@ -83,8 +83,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </main>
 
 <div id="viewer" class="hidden fixed inset-0 z-[70] bg-black flex items-center justify-center" onclick="closeViewer()">
-<img id="viewerImg" class="max-w-full max-h-full object-contain" alt="Legitymacja prasowa">
-<button class="absolute right-4 bg-white/15 rounded-full w-11 h-11 text-2xl" style="top:calc(env(safe-area-inset-top,0px) + 1rem)" aria-label="Zamknij">×</button>
+<img id="viewerImg" class="max-w-full max-h-full object-contain" alt="Legitymacja prasowa" data-i18n-alt="cardAlt">
+<button class="absolute right-4 bg-white/15 rounded-full w-11 h-11 text-2xl" style="top:calc(env(safe-area-inset-top,0px) + 1rem)" aria-label="Zamknij" data-i18n-aria="close">×</button>
 </div>
 
 <div id="modal" class="hidden fixed inset-0 z-[60] bg-black/70 flex items-end md:items-center justify-center" onclick="if(event.target===this)closeModal()">
@@ -138,10 +138,65 @@ catch(e){return defaults();}
 }
 
 var S=defaults();
+var LANG_KEY='presdesk_lang';
+var translations={
+pl:{title:"Press Hub – akredytacje",authSub:"Zaloguj się, aby przejść do panelu akredytacji.",authLogin:"Zaloguj się",authCreate:"Utwórz konto",authRegister:"Zarejestruj się",noAccount:"Nie masz konta?",haveAccount:"Masz już konto?",password:"Hasło",emailPh:"adres@email.pl",passPh:"Minimum 6 znaków",editorial:"Redakcja",otherFreelance:"Inna / Freelance",edPh:"Wpisz nazwę redakcji",edErr:"Wpisz nazwę redakcji.",authFail:"Nie udało się wykonać operacji.",accCreated:"Konto utworzone. Potwierdź adres e-mail, a następnie zaloguj się.",
+navCard:"Legitymacja",navAcc:"Akredytacje",navFix:"Terminarz",navLinks:"Linki",loggedAs:"Zalogowano jako",profile:"Profil",logout:"Wyloguj",close:"Zamknij",cardAlt:"Legitymacja prasowa",
+saveLocalFail:"Nie udało się zapisać lokalnej kopii",saveCloudFail:"Błąd zapisu w Supabase – sprawdź połączenie",loadCloudFail:"Błąd odczytu Supabase – używam kopii lokalnej",
+stPending:"Oczekująca",stAccepted:"Przyjęta",stRejected:"Odrzucona",fAll:"Wszystkie",fAccepted:"Przyjęte",fPending:"Oczekujące",fRejected:"Odrzucone",sysOther:"Inne",
+noDate:"Bez daty",copied:"Skopiowano",fieldEmpty:"Pole jest puste",copyFail:"Nie udało się skopiować",
+cardTitle:"Legitymacja",cardSub:"Zawsze pod ręką przy bramce i w formularzach",addPhoto:"Dodaj zdjęcie legitymacji",changePhoto:"Zmień / wgraj zdjęcie",fullscreen:"Pełny ekran",remove:"Usuń",edit:"Edytuj",
+lblName:"Imię i nazwisko",phName:"np. Jan Kowalski",lblOutlet:"Nazwa redakcji",phOutlet:"np. Foto Sport",lblNumber:"Numer legitymacji",phNumber:"np. 123/2026",copy:"Kopiuj",delPhotoQ:"Usunąć zdjęcie legitymacji?",photoSaved:"Zapisano zdjęcie",imgFail:"Nie udało się odczytać obrazu",
+accTitle:"Akredytacje",accSub:"Wnioski na mecze i wydarzenia",addAcc:"+ Dodaj akredytację",accNoneFilter:"Brak akredytacji w tym filtrze.",accNone:"Nie masz jeszcze żadnych akredytacji.<br>Dodaj pierwszą przyciskiem powyżej.",delAccQ:"Usunąć tę akredytację?",editAcc:"Edytuj akredytację",newAcc:"Nowa akredytacja",
+lblEvent:"Wydarzenie / mecz",phEvent:"np. Resovia – Jastrzębski Węgiel",lblDate:"Data",lblLeague:"Liga / dyscyplina",phLeague:"np. PlusLiga, siatkówka",lblSystem:"System",lblStatus:"Status",lblNotes:"Notatki",cancel:"Anuluj",save:"Zapisz",savedAcc:"Zapisano akredytację",
+fixTitle:"Terminarz",fixSub:"Mecze drużyn, które śledzisz",addFix:"+ Dodaj mecz",fixEmpty:"Terminarz jest pusty.<br>Dodaj mecz drużyny, którą chcesz fotografować.",applyBtn:"Wnioskuj o akredytację",applied:"Wniosek dodany",editFix:"Edytuj mecz",newFix:"Nowy mecz",lblTeam:"Drużyna / rywal",lblWhen:"Data i godzina",lblVenue:"Stadion / miasto",savedFix:"Zapisano mecz",delFixQ:"Usunąć ten mecz z terminarza?",noteVenue:"Obiekt: ",noteStart:"Początek meczu: ",
+linksTitle:"Linki",linksSub:"Panele logowania i strony prasowe klubów",addLink:"+ Dodaj link",setUrl:"Ustaw adres URL",editLink:"Edytuj link",newLink:"Nowy link",lblLinkName:"Nazwa",lblUrl:"Adres URL",delLinkQ:"Usunąć ten link?",backup:"Kopia zapasowa",backupTxt:"Dane synchronizują się z Supabase. Eksportuj plik JSON jako dodatkową kopię zapasową.",exportBtn:"Eksportuj",importBtn:"Importuj",exported:"Wyeksportowano bazę",importQ:"Import zastąpi wszystkie obecne dane. Kontynuować?",imported:"Zaimportowano dane",badFile:"Nieprawidłowy plik kopii zapasowej",
+profTitle:"Ustawienia profilu",lblCustomEd:"Własna nazwa redakcji",emailLbl:"Adres e-mail: ",profFail:"Nie udało się zapisać profilu",profSaved:"Zapisano profil"},
+en:{title:"Press Hub – accreditations",authSub:"Log in to open your accreditation dashboard.",authLogin:"Log in",authCreate:"Create account",authRegister:"Sign up",noAccount:"Don't have an account?",haveAccount:"Already have an account?",password:"Password",emailPh:"name@email.com",passPh:"At least 6 characters",editorial:"Outlet",otherFreelance:"Other / Freelance",edPh:"Enter outlet name",edErr:"Enter the outlet name.",authFail:"The operation failed.",accCreated:"Account created. Confirm your email address, then log in.",
+navCard:"Press card",navAcc:"Accreditations",navFix:"Schedule",navLinks:"Links",loggedAs:"Logged in as",profile:"Profile",logout:"Log out",close:"Close",cardAlt:"Press card",
+saveLocalFail:"Could not save the local copy",saveCloudFail:"Supabase save error – check your connection",loadCloudFail:"Supabase read error – using the local copy",
+stPending:"Pending",stAccepted:"Accepted",stRejected:"Rejected",fAll:"All",fAccepted:"Accepted",fPending:"Pending",fRejected:"Rejected",sysOther:"Other",
+noDate:"No date",copied:"Copied",fieldEmpty:"The field is empty",copyFail:"Could not copy",
+cardTitle:"Press card",cardSub:"Always at hand at the gate and in forms",addPhoto:"Add a photo of your press card",changePhoto:"Change / upload photo",fullscreen:"Full screen",remove:"Delete",edit:"Edit",
+lblName:"Full name",phName:"e.g. John Smith",lblOutlet:"Outlet name",phOutlet:"e.g. Foto Sport",lblNumber:"Press card number",phNumber:"e.g. 123/2026",copy:"Copy",delPhotoQ:"Delete the press card photo?",photoSaved:"Photo saved",imgFail:"Could not read the image",
+accTitle:"Accreditations",accSub:"Requests for matches and events",addAcc:"+ Add accreditation",accNoneFilter:"No accreditations in this filter.",accNone:"You have no accreditations yet.<br>Add the first one with the button above.",delAccQ:"Delete this accreditation?",editAcc:"Edit accreditation",newAcc:"New accreditation",
+lblEvent:"Event / match",phEvent:"e.g. Resovia – Jastrzębski Węgiel",lblDate:"Date",lblLeague:"League / discipline",phLeague:"e.g. PlusLiga, volleyball",lblSystem:"System",lblStatus:"Status",lblNotes:"Notes",cancel:"Cancel",save:"Save",savedAcc:"Accreditation saved",
+fixTitle:"Schedule",fixSub:"Matches of the teams you follow",addFix:"+ Add match",fixEmpty:"The schedule is empty.<br>Add a match of a team you want to photograph.",applyBtn:"Request accreditation",applied:"Request added",editFix:"Edit match",newFix:"New match",lblTeam:"Team / opponent",lblWhen:"Date and time",lblVenue:"Stadium / city",savedFix:"Match saved",delFixQ:"Remove this match from the schedule?",noteVenue:"Venue: ",noteStart:"Kick-off: ",
+linksTitle:"Links",linksSub:"Login panels and clubs' press pages",addLink:"+ Add link",setUrl:"Set URL",editLink:"Edit link",newLink:"New link",lblLinkName:"Name",lblUrl:"URL",delLinkQ:"Delete this link?",backup:"Backup",backupTxt:"Data syncs with Supabase. Export a JSON file as an additional backup.",exportBtn:"Export",importBtn:"Import",exported:"Database exported",importQ:"Import will replace all current data. Continue?",imported:"Data imported",badFile:"Invalid backup file",
+profTitle:"Profile settings",lblCustomEd:"Custom outlet name",emailLbl:"Email address: ",profFail:"Could not save the profile",profSaved:"Profile saved"}
+};
+var lang=(function(){try{return localStorage.getItem(LANG_KEY)==='en'?'en':'pl';}catch(e){return 'pl';}})();
+function t(k){var d=translations[lang]||translations.pl;return d[k]!==undefined?d[k]:(translations.pl[k]!==undefined?translations.pl[k]:k);}
+function loc(){return lang==='en'?'en-GB':'pl-PL';}
+function sysLabel(s){return s==='Inne'?t('sysOther'):s;}
+function applyStatic(){
+document.documentElement.lang=lang;document.title=t('title');
+document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=t(el.getAttribute('data-i18n'));});
+document.querySelectorAll('[data-i18n-ph]').forEach(function(el){el.placeholder=t(el.getAttribute('data-i18n-ph'));});
+document.querySelectorAll('[data-i18n-alt]').forEach(function(el){el.alt=t(el.getAttribute('data-i18n-alt'));});
+document.querySelectorAll('[data-i18n-aria]').forEach(function(el){el.setAttribute('aria-label',t(el.getAttribute('data-i18n-aria')));});
+document.querySelectorAll('.langBtn').forEach(function(b){
+var on=b.getAttribute('data-lang')===lang;
+b.classList.toggle('bg-accent',on);b.classList.toggle('text-bg',on);b.classList.toggle('font-semibold',on);b.classList.toggle('text-mute',!on);
+b.setAttribute('aria-pressed',on?'true':'false');
+});
+}
+window.setLang=function(l){
+lang=l==='en'?'en':'pl';
+try{localStorage.setItem(LANG_KEY,lang);}catch(e){}
+applyStatic();
+var errBox=$('authError'),vis=!errBox.classList.contains('hidden'),txt=errBox.textContent;
+setAuthMode(authMode);
+if(vis){errBox.textContent=txt;errBox.classList.remove('hidden');}
+if(currentUser)$('headerEditorial').textContent=editorialFromMeta(currentUser.user_metadata||{});
+if(ready)render();
+};
+document.querySelectorAll('.langBtn').forEach(function(b){b.addEventListener('click',function(){setLang(b.getAttribute('data-lang'));});});
+
 
 function save(){
 try{localStorage.setItem(KEY,JSON.stringify(S));}
-catch(e){toast('Nie udało się zapisać lokalnej kopii');}
+catch(e){toast(t('saveLocalFail'));}
 if(!ready)return true;
 var snapshot=JSON.parse(JSON.stringify(S));
 saveQueue=saveQueue.then(async function(){
@@ -149,7 +204,7 @@ var result=await supabase.from('app_data').upsert({id:1,data:snapshot},{onConfli
 if(result.error)throw result.error;
 }).catch(function(err){
 console.error('Supabase save error:',err);
-toast('Błąd zapisu w Supabase – sprawdź połączenie');
+toast(t('saveCloudFail'));
 });
 return true;
 }
@@ -169,9 +224,9 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function $(id){return document.getElementById(id);}
 
 var STATUS={
-pending:{label:'Oczekująca',badge:'bg-yellow-400/15 text-yellow-300 border-yellow-400/30',bar:'bg-yellow-400',on:'bg-yellow-400 text-black'},
-accepted:{label:'Przyjęta',badge:'bg-green-400/15 text-green-300 border-green-400/30',bar:'bg-green-400',on:'bg-green-400 text-black'},
-rejected:{label:'Odrzucona',badge:'bg-red-400/15 text-red-300 border-red-400/30',bar:'bg-red-400',on:'bg-red-400 text-black'}
+pending:{get label(){return t('stPending');},badge:'bg-yellow-400/15 text-yellow-300 border-yellow-400/30',bar:'bg-yellow-400',on:'bg-yellow-400 text-black'},
+accepted:{get label(){return t('stAccepted');},badge:'bg-green-400/15 text-green-300 border-green-400/30',bar:'bg-green-400',on:'bg-green-400 text-black'},
+rejected:{get label(){return t('stRejected');},badge:'bg-red-400/15 text-red-300 border-red-400/30',bar:'bg-red-400',on:'bg-red-400 text-black'}
 };
 var SYSTEMS=['Accreditto','Accred','Mail','Inne'];
 var filter='all',tab='card';
@@ -186,26 +241,26 @@ var t=$('toast');t.textContent=msg;t.classList.remove('hidden');
 clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.add('hidden');},2200);
 }
 function fmtDate(d){
-if(!d)return 'Bez daty';
+if(!d)return t('noDate');
 var dt=new Date(d.length===10?d+'T00:00':d);
 if(isNaN(dt))return d;
-return dt.toLocaleDateString('pl-PL',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+return dt.toLocaleDateString(loc(),{weekday:'short',day:'numeric',month:'short',year:'numeric'});
 }
 function fmtTime(d){
 if(!d||d.length<16)return '';
 var dt=new Date(d);if(isNaN(dt))return '';
-return dt.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
+return dt.toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'});
 }
 function copyText(text){
-if(!text){toast('Pole jest puste');return;}
+if(!text){toast(t('fieldEmpty'));return;}
 function fallback(){
 var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
 document.body.appendChild(ta);ta.focus();ta.select();
-try{document.execCommand('copy');toast('Skopiowano');}catch(e){toast('Nie udało się skopiować');}
+try{document.execCommand('copy');toast(t('copied'));}catch(e){toast(t('copyFail'));}
 document.body.removeChild(ta);
 }
 if(navigator.clipboard&&window.isSecureContext){
-navigator.clipboard.writeText(text).then(function(){toast('Skopiowano');},fallback);
+navigator.clipboard.writeText(text).then(function(){toast(t('copied'));},fallback);
 }else fallback();
 }
 
@@ -234,25 +289,25 @@ return '<div class="flex items-end justify-between gap-3 mb-5"><div><h1 class="t
 
 function renderCard(){
 var c=S.card;
-var img=c.img?'<button onclick="openViewer()" class="block w-full"><img src="'+c.img+'" alt="Legitymacja prasowa" class="w-full max-h-72 object-contain bg-black/40"></button>':
-'<button onclick="pickImg()" class="w-full h-48 flex flex-col items-center justify-center gap-2 text-mute">Dodaj zdjęcie legitymacji</button>';
+var img=c.img?'<button onclick="openViewer()" class="block w-full"><img src="'+c.img+'" alt="'+t('cardAlt')+'" class="w-full max-h-72 object-contain bg-black/40"></button>':
+'<button onclick="pickImg()" class="w-full h-48 flex flex-col items-center justify-center gap-2 text-mute">'+t('addPhoto')+'</button>';
 function row(id,label,ph){
 return '<div><label class="'+LABEL+'" for="f_'+id+'">'+label+'</label><div class="flex gap-2">'+
 '<input id="f_'+id+'" value="'+esc(c[id])+'" placeholder="'+ph+'" oninput="cardField(\''+id+'\',this.value)" class="'+INPUT+'">'+
-'<button onclick="copyField(\''+id+'\')" class="'+BTN_GHOST+'shrink-0">Kopiuj</button></div></div>';
+'<button onclick="copyField(\''+id+'\')" class="'+BTN_GHOST+'shrink-0">'+t('copy')+'</button></div></div>';
 }
-$('v-card').innerHTML=heading('Legitymacja','Zawsze pod ręką przy bramce i w formularzach')+
+$('v-card').innerHTML=heading(t('cardTitle'),t('cardSub'))+
 '<div class="bg-panel border border-line rounded-2xl overflow-hidden">'+img+
-'<div class="flex gap-2 p-3 border-t border-line"><button onclick="pickImg()" class="'+BTN_GHOST+'flex-1">Zmień / wgraj zdjęcie</button>'+
-(c.img?'<button onclick="openViewer()" class="'+BTN_PRIMARY+'flex-1">Pełny ekran</button><button onclick="removeImg()" class="'+BTN_GHOST+'text-red-300">Usuń</button>':'')+'</div></div>'+
+'<div class="flex gap-2 p-3 border-t border-line"><button onclick="pickImg()" class="'+BTN_GHOST+'flex-1">'+t('changePhoto')+'</button>'+
+(c.img?'<button onclick="openViewer()" class="'+BTN_PRIMARY+'flex-1">'+t('fullscreen')+'</button><button onclick="removeImg()" class="'+BTN_GHOST+'text-red-300">'+t('remove')+'</button>':'')+'</div></div>'+
 '<div class="bg-panel border border-line rounded-2xl p-4 mt-4 space-y-4">'+
-row('name','Imię i nazwisko','np. Jan Kowalski')+row('outlet','Nazwa redakcji','np. Foto Sport')+row('number','Numer legitymacji','np. 123/2026')+'</div>';
+row('name',t('lblName'),t('phName'))+row('outlet',t('lblOutlet'),t('phOutlet'))+row('number',t('lblNumber'),t('phNumber'))+'</div>';
 }
 
 window.cardField=function(k,v){S.card[k]=v;save();};
 window.copyField=function(k){copyText(S.card[k]);};
 window.pickImg=function(){$('fileImg').click();};
-window.removeImg=function(){if(confirm('Usunąć zdjęcie legitymacji?')){S.card.img='';save();renderCard();}};
+window.removeImg=function(){if(confirm(t('delPhotoQ'))){S.card.img='';save();renderCard();}};
 window.openViewer=function(){if(!S.card.img)return;$('viewerImg').src=S.card.img;$('viewer').classList.remove('hidden');};
 window.closeViewer=function(){$('viewer').classList.add('hidden');};
 
@@ -267,10 +322,10 @@ var max=1600,sc=Math.min(1,max/Math.max(im.width,im.height));
 var cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);
 cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
 var old=S.card.img;S.card.img=cv.toDataURL('image/jpeg',0.85);
-if(!save())S.card.img=old;else toast('Zapisano zdjęcie');
+if(!save())S.card.img=old;else toast(t('photoSaved'));
 renderCard();
 };
-im.onerror=function(){toast('Nie udało się odczytać obrazu');};
+im.onerror=function(){toast(t('imgFail'));};
 im.src=r.result;
 };
 r.readAsDataURL(f);
@@ -278,7 +333,7 @@ r.readAsDataURL(f);
 
 function openModal(html){$('modalBox').innerHTML=html;$('modal').classList.remove('hidden');document.body.style.overflow='hidden';}
 window.closeModal=function(){$('modal').classList.add('hidden');document.body.style.overflow='';};
-function modalHead(t){return '<div class="flex items-center justify-between mb-4"><h2 class="text-lg font-semibold">'+t+'</h2><button type="button" onclick="closeModal()" class="w-9 h-9 rounded-full bg-panel2 text-xl">×</button></div>';}
+function modalHead(t){return '<div class="flex items-center justify-between mb-4"><h2 class="text-lg font-semibold">'+t+'</h2><button type="button" onclick="closeModal()" class="w-9 h-9 rounded-full bg-panel2 text-xl" aria-label="'+t('close')+'">×</button></div>';}
 function field(label,inner){return '<div><label class="'+LABEL+'">'+label+'</label>'+inner+'</div>';}
 function sel(name,opts,val){
 return '<select name="'+name+'" class="'+INPUT+'">'+opts.map(function(o){
@@ -289,7 +344,7 @@ return '<option value="'+esc(v)+'"'+(v===val?' selected':'')+'>'+esc(l)+'</optio
 
 /* Akredytacje, terminarz i linki */
 function renderAcc(){
-var filters=[['all','Wszystkie'],['accepted','Przyjęte'],['pending','Oczekujące'],['rejected','Odrzucone']];
+var filters=[['all',t('fAll')],['accepted',t('fAccepted')],['pending',t('fPending')],['rejected',t('fRejected')]];
 var counts={all:S.accreds.length};
 Object.keys(STATUS).forEach(function(k){counts[k]=S.accreds.filter(function(a){return a.status===k;}).length;});
 var list=S.accreds.filter(function(a){return filter==='all'||a.status===filter;}).sort(function(a,b){return(a.date||'9999').localeCompare(b.date||'9999');});
@@ -297,12 +352,12 @@ var chips='<div class="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 mb-4">'+filter
 var on=filter===f[0];
 return '<button onclick="setFilter(\''+f[0]+'\')" class="shrink-0 rounded-full px-4 py-2 text-sm border '+(on?'bg-ink text-bg border-ink font-medium':'bg-panel text-mute border-line')+'">'+f[1]+' <span class="opacity-70">'+counts[f[0]]+'</span></button>';
 }).join('')+'</div>';
-var cards=list.length?list.map(accCard).join(''):'<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">'+(S.accreds.length?'Brak akredytacji w tym filtrze.':'Nie masz jeszcze żadnych akredytacji.<br>Dodaj pierwszą przyciskiem powyżej.')+'</div>';
-$('v-acc').innerHTML=heading('Akredytacje','Wnioski na mecze i wydarzenia','<button onclick="openAcc()" class="'+BTN_PRIMARY+'">+ Dodaj akredytację</button>')+chips+'<div class="space-y-3">'+cards+'</div>';
+var cards=list.length?list.map(accCard).join(''):'<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">'+(S.accreds.length?t('accNoneFilter'):t('accNone'))+'</div>';
+$('v-acc').innerHTML=heading(t('accTitle'),t('accSub'),'<button onclick="openAcc()" class="'+BTN_PRIMARY+'">'+t('addAcc')+'</button>')+chips+'<div class="space-y-3">'+cards+'</div>';
 }
 function accCard(a){
 var st=STATUS[a.status]||STATUS.pending;
-var meta=[a.league,a.system].filter(Boolean).map(esc).join(' • ');
+var meta=[a.league,sysLabel(a.system)].filter(Boolean).map(esc).join(' • ');
 var quick=Object.keys(STATUS).map(function(k){
 var on=a.status===k;
 return '<button onclick="setStatus(\''+a.id+'\',\''+k+'\')" class="flex-1 rounded-lg py-2 text-xs font-medium '+(on?STATUS[k].on:'bg-panel2 text-mute border border-line')+'">'+STATUS[k].label+'</button>';
@@ -312,24 +367,24 @@ return '<article class="bg-panel border border-line rounded-2xl overflow-hidden 
 '<p class="text-sm text-mute mt-1">'+fmtDate(a.date)+(meta?' • '+meta:'')+'</p>'+
 (a.notes?'<p class="text-sm mt-2 whitespace-pre-line break-words text-ink/90">'+esc(a.notes)+'</p>':'')+
 '<div class="flex gap-1.5 mt-3">'+quick+'</div>'+
-'<div class="flex gap-4 mt-3 text-sm"><button onclick="openAcc(\''+a.id+'\')" class="text-accent">Edytuj</button><button onclick="delAcc(\''+a.id+'\')" class="text-red-300">Usuń</button></div>'+
+'<div class="flex gap-4 mt-3 text-sm"><button onclick="openAcc(\''+a.id+'\')" class="text-accent">'+t('edit')+'</button><button onclick="delAcc(\''+a.id+'\')" class="text-red-300">'+t('remove')+'</button></div>'+
 '</div></article>';
 }
 window.setFilter=function(f){filter=f;renderAcc();};
 window.setStatus=function(id,s){var a=S.accreds.find(function(x){return x.id===id;});if(!a)return;a.status=s;save();renderAcc();};
-window.delAcc=function(id){if(!confirm('Usunąć tę akredytację?'))return;S.accreds=S.accreds.filter(function(x){return x.id!==id;});save();renderAcc();};
+window.delAcc=function(id){if(!confirm(t('delAccQ')))return;S.accreds=S.accreds.filter(function(x){return x.id!==id;});save();renderAcc();};
 window.openAcc=function(id,pre){
 var a=id?S.accreds.find(function(x){return x.id===id;}):null;
 var v=a||pre||{};
-openModal(modalHead(a?'Edytuj akredytację':'Nowa akredytacja')+
+openModal(modalHead(a?t('editAcc'):t('newAcc'))+
 '<form onsubmit="saveAcc(event,\''+(a?a.id:'')+'\')" class="space-y-3.5">'+
-field('Wydarzenie / mecz','<input name="title" required value="'+esc(v.title)+'" placeholder="np. Resovia – Jastrzębski Węgiel" class="'+INPUT+'">')+
-field('Data','<input type="date" name="date" value="'+esc(v.date)+'" class="'+INPUT+'">')+
-field('Liga / dyscyplina','<input name="league" value="'+esc(v.league)+'" placeholder="np. PlusLiga, siatkówka" class="'+INPUT+'">')+
-'<div class="grid grid-cols-2 gap-3">'+field('System',sel('system',SYSTEMS,v.system||'Accreditto'))+
-field('Status',sel('status',Object.keys(STATUS).map(function(k){return{v:k,l:STATUS[k].label};}),v.status||'pending'))+'</div>'+
-field('Notatki','<textarea name="notes" rows="3" class="'+INPUT+'">'+esc(v.notes)+'</textarea>')+
-'<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">Anuluj</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">Zapisz</button></div></form>');
+field(t('lblEvent'),'<input name="title" required value="'+esc(v.title)+'" placeholder="'+t('phEvent')+'" class="'+INPUT+'">')+
+field(t('lblDate'),'<input type="date" name="date" value="'+esc(v.date)+'" class="'+INPUT+'">')+
+field(t('lblLeague'),'<input name="league" value="'+esc(v.league)+'" placeholder="'+t('phLeague')+'" class="'+INPUT+'">')+
+'<div class="grid grid-cols-2 gap-3">'+field(t('lblSystem'),sel('system',SYSTEMS.map(function(x){return{v:x,l:sysLabel(x)};}),v.system||'Accreditto'))+
+field(t('lblStatus'),sel('status',Object.keys(STATUS).map(function(k){return{v:k,l:STATUS[k].label};}),v.status||'pending'))+'</div>'+
+field(t('lblNotes'),'<textarea name="notes" rows="3" class="'+INPUT+'">'+esc(v.notes)+'</textarea>')+
+'<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">'+t('cancel')+'</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">'+t('save')+'</button></div></form>');
 };
 window.saveAcc=function(e,id){
 e.preventDefault();var f=new FormData(e.target);
@@ -337,7 +392,7 @@ var data={title:f.get('title').trim(),date:f.get('date'),league:f.get('league').
 if(!data.title)return;
 if(id){var a=S.accreds.find(function(x){return x.id===id;});if(a)Object.assign(a,data);}
 else{data.id=uid('a_');S.accreds.push(data);}
-save();closeModal();if(tab!=='acc')showTab('acc');else renderAcc();toast('Zapisano akredytację');
+save();closeModal();if(tab!=='acc')showTab('acc');else renderAcc();toast(t('savedAcc'));
 };
 
 function renderFix(){
@@ -349,20 +404,20 @@ var exists=S.accreds.some(function(a){return a.fixtureId===m.id;});
 return '<tr class="border-t border-line align-top '+(past?'opacity-50':'')+'">'+
 '<td class="py-3 pr-3 whitespace-nowrap text-sm"><div class="font-medium">'+fmtDate(m.when).replace(/ \d{4}$/,'')+'</div><div class="text-mute">'+(fmtTime(m.when)||'–')+'</div></td>'+
 '<td class="py-3 pr-3 min-w-0"><div class="font-medium break-words">'+esc(m.team)+'</div><div class="text-sm text-mute break-words">'+esc(m.venue)+'</div>'+
-'<div class="flex gap-4 mt-2 text-sm"><button onclick="openFix(\''+m.id+'\')" class="text-accent">Edytuj</button><button onclick="delFix(\''+m.id+'\')" class="text-red-300">Usuń</button></div></td>'+
-'<td class="py-3 text-right"><button onclick="applyFor(\''+m.id+'\')" class="rounded-lg px-3 py-2 text-xs font-medium '+(exists?'bg-panel2 border border-line text-mute':'bg-accent text-bg')+'">'+(exists?'Wniosek dodany':'Wnioskuj o akredytację')+'</button></td></tr>';
+'<div class="flex gap-4 mt-2 text-sm"><button onclick="openFix(\''+m.id+'\')" class="text-accent">'+t('edit')+'</button><button onclick="delFix(\''+m.id+'\')" class="text-red-300">'+t('remove')+'</button></div></td>'+
+'<td class="py-3 text-right"><button onclick="applyFor(\''+m.id+'\')" class="rounded-lg px-3 py-2 text-xs font-medium '+(exists?'bg-panel2 border border-line text-mute':'bg-accent text-bg')+'">'+(exists?t('applied'):t('applyBtn'))+'</button></td></tr>';
 }).join('');
-$('v-fix').innerHTML=heading('Terminarz','Mecze drużyn, które śledzisz','<button onclick="openFix()" class="'+BTN_PRIMARY+'">+ Dodaj mecz</button>')+
-(list.length?'<div class="bg-panel border border-line rounded-2xl px-4 overflow-x-auto"><table class="w-full"><tbody>'+rows+'</tbody></table></div>':'<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">Terminarz jest pusty.<br>Dodaj mecz drużyny, którą chcesz fotografować.</div>');
+$('v-fix').innerHTML=heading(t('fixTitle'),t('fixSub'),'<button onclick="openFix()" class="'+BTN_PRIMARY+'">'+t('addFix')+'</button>')+
+(list.length?'<div class="bg-panel border border-line rounded-2xl px-4 overflow-x-auto"><table class="w-full"><tbody>'+rows+'</tbody></table></div>':'<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">'+t('fixEmpty')+'</div>');
 }
 window.openFix=function(id){
 var m=id?S.fixtures.find(function(x){return x.id===id;}):null;var v=m||{};
-openModal(modalHead(m?'Edytuj mecz':'Nowy mecz')+
+openModal(modalHead(m?t('editFix'):t('newFix'))+
 '<form onsubmit="saveFix(event,\''+(m?m.id:'')+'\')" class="space-y-3.5">'+
-field('Drużyna / rywal','<input name="team" required value="'+esc(v.team)+'" class="'+INPUT+'">')+
-field('Data i godzina','<input type="datetime-local" name="when" required value="'+esc(v.when)+'" class="'+INPUT+'">')+
-field('Stadion / miasto','<input name="venue" value="'+esc(v.venue)+'" class="'+INPUT+'">')+
-'<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">Anuluj</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">Zapisz</button></div></form>');
+field(t('lblTeam'),'<input name="team" required value="'+esc(v.team)+'" class="'+INPUT+'">')+
+field(t('lblWhen'),'<input type="datetime-local" name="when" required value="'+esc(v.when)+'" class="'+INPUT+'">')+
+field(t('lblVenue'),'<input name="venue" value="'+esc(v.venue)+'" class="'+INPUT+'">')+
+'<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">'+t('cancel')+'</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">'+t('save')+'</button></div></form>');
 };
 window.saveFix=function(e,id){
 e.preventDefault();var f=new FormData(e.target);
@@ -370,12 +425,12 @@ var data={team:f.get('team').trim(),when:f.get('when'),venue:f.get('venue').trim
 if(!data.team)return;
 if(id){var m=S.fixtures.find(function(x){return x.id===id;});if(m)Object.assign(m,data);}
 else{data.id=uid('m_');S.fixtures.push(data);}
-save();closeModal();renderFix();toast('Zapisano mecz');
+save();closeModal();renderFix();toast(t('savedFix'));
 };
-window.delFix=function(id){if(!confirm('Usunąć ten mecz z terminarza?'))return;S.fixtures=S.fixtures.filter(function(x){return x.id!==id;});save();renderFix();};
+window.delFix=function(id){if(!confirm(t('delFixQ')))return;S.fixtures=S.fixtures.filter(function(x){return x.id!==id;});save();renderFix();};
 window.applyFor=function(id){
 var m=S.fixtures.find(function(x){return x.id===id;});if(!m)return;
-var notes=[];if(m.venue)notes.push('Obiekt: '+m.venue);if(fmtTime(m.when))notes.push('Początek meczu: '+fmtTime(m.when));
+var notes=[];if(m.venue)notes.push(t('noteVenue')+m.venue);if(fmtTime(m.when))notes.push(t('noteStart')+fmtTime(m.when));
 showTab('acc');openAcc(null,{title:m.team,date:(m.when||'').slice(0,10),notes:notes.join('\n'),status:'pending'});
 };
 
@@ -384,26 +439,26 @@ var tiles=S.links.map(function(l){
 var has=!!l.url,host='';
 try{host=new URL(l.url).hostname.replace(/^www\./,'');}catch(e){}
 var inner='<div class="w-11 h-11 rounded-xl bg-panel2 border border-line flex items-center justify-center text-lg font-semibold text-accent">'+esc((l.name||'?').charAt(0).toUpperCase())+'</div>'+
-'<div class="mt-3 font-medium break-words">'+esc(l.name)+'</div><div class="text-xs text-mute break-all mt-0.5">'+(has?esc(host||l.url):'Ustaw adres URL')+'</div>';
+'<div class="mt-3 font-medium break-words">'+esc(l.name)+'</div><div class="text-xs text-mute break-all mt-0.5">'+(has?esc(host||l.url):t('setUrl'))+'</div>';
 var main=has?'<a href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer" class="block p-4 flex-1">'+inner+'</a>':'<button onclick="openLink(\''+l.id+'\')" class="block p-4 flex-1 text-left">'+inner+'</button>';
 return '<div class="bg-panel border border-line rounded-2xl flex flex-col">'+main+
-'<div class="flex gap-4 px-4 pb-3 text-sm"><button onclick="openLink(\''+l.id+'\')" class="text-accent">Edytuj</button>'+
-(l.builtin?'':'<button onclick="delLink(\''+l.id+'\')" class="text-red-300">Usuń</button>')+'</div></div>';
+'<div class="flex gap-4 px-4 pb-3 text-sm"><button onclick="openLink(\''+l.id+'\')" class="text-accent">'+t('edit')+'</button>'+
+(l.builtin?'':'<button onclick="delLink(\''+l.id+'\')" class="text-red-300">'+t('remove')+'</button>')+'</div></div>';
 }).join('');
-$('v-links').innerHTML=heading('Linki','Panele logowania i strony prasowe klubów','<button onclick="openLink()" class="'+BTN_PRIMARY+'">+ Dodaj link</button>')+
+$('v-links').innerHTML=heading(t('linksTitle'),t('linksSub'),'<button onclick="openLink()" class="'+BTN_PRIMARY+'">'+t('addLink')+'</button>')+
 '<div class="grid grid-cols-2 gap-3">'+tiles+'</div>'+
-'<div class="bg-panel border border-line rounded-2xl p-4 mt-8"><h2 class="font-semibold">Kopia zapasowa</h2>'+
-'<p class="text-sm text-mute mt-1">Dane synchronizują się z Supabase. Eksportuj plik JSON jako dodatkową kopię zapasową.</p>'+
-'<div class="flex gap-2 mt-3"><button onclick="exportDb()" class="'+BTN_PRIMARY+'flex-1">Eksportuj</button><button onclick="$(\'fileImport\').click()" class="'+BTN_GHOST+'flex-1">Importuj</button></div></div>';
+'<div class="bg-panel border border-line rounded-2xl p-4 mt-8"><h2 class="font-semibold">'+t('backup')+'</h2>'+
+'<p class="text-sm text-mute mt-1">'+t('backupTxt')+'</p>'+
+'<div class="flex gap-2 mt-3"><button onclick="exportDb()" class="'+BTN_PRIMARY+'flex-1">'+t('exportBtn')+'</button><button onclick="$(\'fileImport\').click()" class="'+BTN_GHOST+'flex-1">'+t('importBtn')+'</button></div></div>';
 }
 window.$=$;
 window.openLink=function(id){
 var l=id?S.links.find(function(x){return x.id===id;}):null;var v=l||{};
-openModal(modalHead(l?'Edytuj link':'Nowy link')+
+openModal(modalHead(l?t('editLink'):t('newLink'))+
 '<form onsubmit="saveLink(event,\''+(l?l.id:'')+'\')" class="space-y-3.5">'+
-field('Nazwa','<input name="name" required value="'+esc(v.name)+'" class="'+INPUT+'">')+
-field('Adres URL','<input name="url" type="url" value="'+esc(v.url)+'" placeholder="https://..." class="'+INPUT+'">')+
-'<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">Anuluj</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">Zapisz</button></div></form>');
+field(t('lblLinkName'),'<input name="name" required value="'+esc(v.name)+'" class="'+INPUT+'">')+
+field(t('lblUrl'),'<input name="url" type="url" value="'+esc(v.url)+'" placeholder="https://..." class="'+INPUT+'">')+
+'<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">'+t('cancel')+'</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">'+t('save')+'</button></div></form>');
 };
 window.saveLink=function(e,id){
 e.preventDefault();var f=new FormData(e.target),name=f.get('name').trim(),url=f.get('url').trim();
@@ -412,14 +467,14 @@ if(id){var l=S.links.find(function(x){return x.id===id;});if(l){l.name=name;l.ur
 else S.links.push({id:uid('l_'),name:name,url:url});
 save();closeModal();renderLinks();
 };
-window.delLink=function(id){if(!confirm('Usunąć ten link?'))return;S.links=S.links.filter(function(x){return x.id!==id;});save();renderLinks();};
+window.delLink=function(id){if(!confirm(t('delLinkQ')))return;S.links=S.links.filter(function(x){return x.id!==id;});save();renderLinks();};
 
 window.exportDb=function(){
 var blob=new Blob([JSON.stringify({app:'press-hub',version:1,exported:new Date().toISOString(),data:S},null,2)],{type:'application/json'});
 var a=document.createElement('a');a.href=URL.createObjectURL(blob);
 a.download='press-hub-backup-'+new Date().toISOString().slice(0,10)+'.json';
 document.body.appendChild(a);a.click();document.body.removeChild(a);
-setTimeout(function(){URL.revokeObjectURL(a.href);},1000);toast('Wyeksportowano bazę');
+setTimeout(function(){URL.revokeObjectURL(a.href);},1000);toast(t('exported'));
 };
 
 $('fileImport').addEventListener('change',function(e){
@@ -429,9 +484,9 @@ r.onload=function(){
 try{
 var j=JSON.parse(r.result),d=j&&j.data?j.data:j;
 if(!d||typeof d!=='object')throw new Error('format');
-if(!confirm('Import zastąpi wszystkie obecne dane. Kontynuować?'))return;
-S=normalizeData(d);save();render();toast('Zaimportowano dane');
-}catch(err){toast('Nieprawidłowy plik kopii zapasowej');}
+if(!confirm(t('importQ')))return;
+S=normalizeData(d);save();render();toast(t('imported'));
+}catch(err){toast(t('badFile'));}
 };
 r.readAsText(f);
 });
@@ -440,16 +495,16 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeModal(
 
 function editorialFromMeta(meta){
 var e=meta&&meta.editorial?meta.editorial:'SektorZ';
-return e==='Inna / Freelance'&&meta.editorial_custom?meta.editorial_custom:e;
+return e==='Inna / Freelance'?(meta.editorial_custom||t('otherFreelance')):e;
 }
 function showAuthError(msg){$('authError').textContent=msg;$('authError').classList.remove('hidden');}
 function setAuthMode(mode){
 authMode=mode;$('authError').classList.add('hidden');
 var reg=mode==='register';
-$('authTitle').textContent=reg?'Utwórz konto':'Zaloguj się';
-$('authSubmit').textContent=reg?'Zarejestruj się':'Zaloguj się';
-$('authSwitchText').textContent=reg?'Masz już konto?':'Nie masz konta?';
-$('authSwitch').textContent=reg?'Zaloguj się':'Zarejestruj się';
+$('authTitle').textContent=reg?t('authCreate'):t('authLogin');
+$('authSubmit').textContent=reg?t('authRegister'):t('authLogin');
+$('authSwitchText').textContent=reg?t('haveAccount'):t('noAccount');
+$('authSwitch').textContent=reg?t('authLogin'):t('authRegister');
 $('authEditorialWrap').classList.toggle('hidden',!reg);
 $('authPassword').autocomplete=reg?'new-password':'current-password';
 }
@@ -463,17 +518,17 @@ try{
 if(authMode==='register'){
 var editorial=$('authEditorial').value;
 var custom=editorial==='Inna / Freelance'?$('authEditorialCustom').value.trim():'';
-if(editorial==='Inna / Freelance'&&!custom)throw new Error('Wpisz nazwę redakcji.');
+if(editorial==='Inna / Freelance'&&!custom)throw new Error(t('edErr'));
 var r=await supabase.auth.signUp({email:email,password:password,options:{data:{editorial:editorial,editorial_custom:custom}}});
 if(r.error)throw r.error;
-if(!r.data.session){setAuthMode('login');showAuthError('Konto utworzone. Potwierdź adres e-mail, a następnie zaloguj się.');}
+if(!r.data.session){setAuthMode('login');showAuthError(t('accCreated'));}
 else await enterApp(r.data.session.user);
 }else{
 var l=await supabase.auth.signInWithPassword({email:email,password:password});
 if(l.error)throw l.error;
 await enterApp(l.data.user);
 }
-}catch(err){showAuthError(err.message||'Nie udało się wykonać operacji.');}
+}catch(err){showAuthError(err.message||t('authFail'));}
 finally{$('authSubmit').disabled=false;}
 });
 
@@ -485,7 +540,7 @@ $('appMain').classList.remove('hidden');
 $('headerEditorial').textContent=editorialFromMeta(user.user_metadata||{});
 ready=false;
 try{S=await loadFromSupabase();}
-catch(err){console.error('Supabase data error:',err);S=loadLocal();toast('Błąd odczytu Supabase – używam kopii lokalnej');}
+catch(err){console.error('Supabase data error:',err);S=loadLocal();toast(t('loadCloudFail'));}
 ready=true;showTab('card');
 }
 
@@ -498,26 +553,26 @@ setAuthMode('login');
 
 window.editProfile=function(){
 var meta=currentUser&&currentUser.user_metadata||{},choice=meta.editorial||'SektorZ';
-openModal(modalHead('Ustawienia profilu')+
+openModal(modalHead(t('profTitle'))+
 '<form id="profileForm" class="space-y-3.5">'+
-field('Redakcja',sel('editorial',['SektorZ','Inna / Freelance'],choice))+
-field('Własna nazwa redakcji','<input name="custom" class="'+INPUT+'" value="'+esc(meta.editorial_custom||'')+'" placeholder="Wpisz nazwę redakcji">')+
-'<p class="text-xs text-mute">Adres e-mail: '+esc(currentUser.email)+'</p>'+
-'<div class="flex gap-2"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">Anuluj</button><button class="'+BTN_PRIMARY+'flex-1">Zapisz</button></div></form>');
+field(t('editorial'),sel('editorial',[{v:'SektorZ',l:'SektorZ'},{v:'Inna / Freelance',l:t('otherFreelance')}],choice))+
+field(t('lblCustomEd'),'<input name="custom" class="'+INPUT+'" value="'+esc(meta.editorial_custom||'')+'" placeholder="'+t('edPh')+'">')+
+'<p class="text-xs text-mute">'+t('emailLbl')+esc(currentUser.email)+'</p>'+
+'<div class="flex gap-2"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">'+t('cancel')+'</button><button class="'+BTN_PRIMARY+'flex-1">'+t('save')+'</button></div></form>');
 $('profileForm').addEventListener('submit',async function(e){
 e.preventDefault();
 var f=new FormData(e.target),editorial=f.get('editorial'),custom=String(f.get('custom')||'').trim();
-if(editorial==='Inna / Freelance'&&!custom){toast('Wpisz nazwę redakcji');return;}
+if(editorial==='Inna / Freelance'&&!custom){toast(t('edPh'));return;}
 var u=await supabase.auth.updateUser({data:{editorial:editorial,editorial_custom:editorial==='Inna / Freelance'?custom:''}});
-if(u.error){toast('Nie udało się zapisać profilu');return;}
+if(u.error){toast(t('profFail'));return;}
 currentUser=u.data.user;
 $('headerEditorial').textContent=editorialFromMeta(currentUser.user_metadata||{});
-closeModal();toast('Zapisano profil');
+closeModal();toast(t('profSaved'));
 });
 };
 
 (async function init(){
-setAuthMode('login');
+applyStatic();setAuthMode('login');
 var r=await supabase.auth.getSession();
 if(r.error){showAuthError(r.error.message);return;}
 if(r.data.session)await enterApp(r.data.session.user);
