@@ -151,7 +151,7 @@ accTitle:"Akredytacje",accSub:"Wnioski na mecze i wydarzenia",addAcc:"+ Dodaj ak
 lblEvent:"Wydarzenie / mecz",phEvent:"np. Resovia – Jastrzębski Węgiel",lblDate:"Data",lblLeague:"Liga / dyscyplina",phLeague:"np. PlusLiga, siatkówka",lblSystem:"System",lblStatus:"Status",lblNotes:"Notatki",cancel:"Anuluj",save:"Zapisz",savedAcc:"Zapisano akredytację",
 fixTitle:"Terminarz",fixSub:"Mecze drużyn, które śledzisz",addFix:"+ Dodaj mecz",fixEmpty:"Terminarz jest pusty.<br>Dodaj mecz drużyny, którą chcesz fotografować.",applyBtn:"Wnioskuj o akredytację",applied:"Wniosek dodany",editFix:"Edytuj mecz",newFix:"Nowy mecz",lblTeam:"Drużyna / rywal",lblWhen:"Data i godzina",lblVenue:"Stadion / miasto",savedFix:"Zapisano mecz",delFixQ:"Usunąć ten mecz z terminarza?",noteVenue:"Obiekt: ",noteStart:"Początek meczu: ",
 linksTitle:"Linki",linksSub:"Panele logowania i strony prasowe klubów",addLink:"+ Dodaj link",setUrl:"Ustaw adres URL",editLink:"Edytuj link",newLink:"Nowy link",lblLinkName:"Nazwa",lblUrl:"Adres URL",delLinkQ:"Usunąć ten link?",backup:"Kopia zapasowa",backupTxt:"Dane synchronizują się z Supabase. Eksportuj plik JSON jako dodatkową kopię zapasową.",exportBtn:"Eksportuj",importBtn:"Importuj",exported:"Wyeksportowano bazę",importQ:"Import zastąpi wszystkie obecne dane. Kontynuować?",imported:"Zaimportowano dane",badFile:"Nieprawidłowy plik kopii zapasowej",
-profTitle:"Ustawienia profilu",lblCustomEd:"Własna nazwa redakcji",emailLbl:"Adres e-mail: ",profFail:"Nie udało się zapisać profilu",profSaved:"Zapisano profil"},
+impBtn:"Importuj terminarz (.ics)",impTitle:"Import terminarza",lblClub:"Moja drużyna",noTeam:"— brak —",impFile:"Plik .ics",impPaste:"Albo wklej tekst kalendarza .ics",impParse:"Wczytaj mecze",impNone:"Nie znaleziono żadnych meczów w tym kalendarzu.",impFound:"Znaleziono meczów: {n}",impDup:"Już w terminarzu",impAddBtn:"Dodaj do terminarza",impAdded:"Dodano meczów: {n}",impNothing:"Nie zaznaczono żadnych meczów",impAll:"Zaznacz / odznacz wszystkie",impHint:"Odznacz mecze wyjazdowe, których nie chcesz dodawać.",impReadFail:"Nie udało się odczytać pliku",sp_football:"piłka nożna",sp_basketball:"koszykówka",sp_volleyball:"siatkówka",sp_hockey:"hokej",profTitle:"Ustawienia profilu",lblCustomEd:"Własna nazwa redakcji",emailLbl:"Adres e-mail: ",profFail:"Nie udało się zapisać profilu",profSaved:"Zapisano profil"},
 en:{title:"Press Hub – accreditations",authSub:"Log in to open your accreditation dashboard.",authLogin:"Log in",authCreate:"Create account",authRegister:"Sign up",noAccount:"Don't have an account?",haveAccount:"Already have an account?",password:"Password",emailPh:"name@email.com",passPh:"At least 6 characters",editorial:"Outlet",otherFreelance:"Other / Freelance",edPh:"Enter outlet name",edErr:"Enter the outlet name.",authFail:"The operation failed.",accCreated:"Account created. Confirm your email address, then log in.",
 navCard:"Press card",navAcc:"Accreditations",navFix:"Schedule",navLinks:"Links",loggedAs:"Logged in as",profile:"Profile",logout:"Log out",close:"Close",cardAlt:"Press card",
 saveLocalFail:"Could not save the local copy",saveCloudFail:"Supabase save error – check your connection",loadCloudFail:"Supabase read error – using the local copy",
@@ -163,7 +163,7 @@ accTitle:"Accreditations",accSub:"Requests for matches and events",addAcc:"+ Add
 lblEvent:"Event / match",phEvent:"e.g. Resovia – Jastrzębski Węgiel",lblDate:"Date",lblLeague:"League / discipline",phLeague:"e.g. PlusLiga, volleyball",lblSystem:"System",lblStatus:"Status",lblNotes:"Notes",cancel:"Cancel",save:"Save",savedAcc:"Accreditation saved",
 fixTitle:"Schedule",fixSub:"Matches of the teams you follow",addFix:"+ Add match",fixEmpty:"The schedule is empty.<br>Add a match of a team you want to photograph.",applyBtn:"Request accreditation",applied:"Request added",editFix:"Edit match",newFix:"New match",lblTeam:"Team / opponent",lblWhen:"Date and time",lblVenue:"Stadium / city",savedFix:"Match saved",delFixQ:"Remove this match from the schedule?",noteVenue:"Venue: ",noteStart:"Kick-off: ",
 linksTitle:"Links",linksSub:"Login panels and clubs' press pages",addLink:"+ Add link",setUrl:"Set URL",editLink:"Edit link",newLink:"New link",lblLinkName:"Name",lblUrl:"URL",delLinkQ:"Delete this link?",backup:"Backup",backupTxt:"Data syncs with Supabase. Export a JSON file as an additional backup.",exportBtn:"Export",importBtn:"Import",exported:"Database exported",importQ:"Import will replace all current data. Continue?",imported:"Data imported",badFile:"Invalid backup file",
-profTitle:"Profile settings",lblCustomEd:"Custom outlet name",emailLbl:"Email address: ",profFail:"Could not save the profile",profSaved:"Profile saved"}
+impBtn:"Import schedule (.ics)",impTitle:"Schedule import",lblClub:"My team",noTeam:"— none —",impFile:".ics file",impPaste:"Or paste the .ics calendar text",impParse:"Read matches",impNone:"No matches found in this calendar.",impFound:"Matches found: {n}",impDup:"Already in schedule",impAddBtn:"Add to schedule",impAdded:"Matches added: {n}",impNothing:"No matches selected",impAll:"Select / deselect all",impHint:"Uncheck away matches you do not want to add.",impReadFail:"Could not read the file",sp_football:"football",sp_basketball:"basketball",sp_volleyball:"volleyball",sp_hockey:"ice hockey",profTitle:"Profile settings",lblCustomEd:"Custom outlet name",emailLbl:"Email address: ",profFail:"Could not save the profile",profSaved:"Profile saved"}
 };
 var lang=(function(){try{return localStorage.getItem(LANG_KEY)==='en'?'en':'pl';}catch(e){return 'pl';}})();
 function t(k){var d=translations[lang]||translations.pl;return d[k]!==undefined?d[k]:(translations.pl[k]!==undefined?translations.pl[k]:k);}
@@ -395,19 +395,122 @@ else{data.id=uid('a_');S.accreds.push(data);}
 save();closeModal();if(tab!=='acc')showTab('acc');else renderAcc();toast(t('savedAcc'));
 };
 
+function p2(n){return (n<10?'0':'')+n;}
+function icsUnesc(v){return String(v).replace(/\\[nN]/g,' ').replace(/\\([,;\\])/g,'$1').trim();}
+function icsDate(v){
+var m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/.exec(v);
+if(!m)return '';
+if(m[4]===undefined)return m[1]+'-'+m[2]+'-'+m[3];
+var d=m[7]?new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0))):new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0));
+return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes());
+}
+function parseICS(text){
+var lines=String(text).replace(/\r\n|\r/g,'\n').replace(/\n[ \t]/g,'').split('\n'),out=[],cur=null,alarm=false;
+lines.forEach(function(line){
+if(/^BEGIN:VEVENT/i.test(line)){cur={};alarm=false;return;}
+if(/^END:VEVENT/i.test(line)){if(cur&&cur.summary&&cur.when)out.push(cur);cur=null;return;}
+if(!cur)return;
+if(/^BEGIN:VALARM/i.test(line)){alarm=true;return;}
+if(/^END:VALARM/i.test(line)){alarm=false;return;}
+if(alarm)return;
+var i=line.indexOf(':');if(i<0)return;
+var name=line.slice(0,i).split(';')[0].toUpperCase(),val=line.slice(i+1);
+if(name==='SUMMARY')cur.summary=icsUnesc(val);
+else if(name==='LOCATION')cur.venue=icsUnesc(val);
+else if(name==='DTSTART')cur.when=icsDate(val.trim());
+});
+return out;
+}
+function fixKey(title,when){return String(title||'').trim().toLowerCase().replace(/\s+/g,' ')+'|'+String(when||'').slice(0,10);}
+/*UI*/
+var TEAMS=[
+{id:'stal-fb',name:'Stal Rzeszów',sport:'football'},
+{id:'resovia-fb',name:'Resovia Rzeszów',sport:'football'},
+{id:'resovia-bb',name:'Resovia Rzeszów',sport:'basketball'},
+{id:'resovia-vb',name:'Resovia Rzeszów',sport:'volleyball'},
+{id:'develop-vb',name:'DevelopRes Rzeszów',sport:'volleyball'},
+{id:'cracovia-fb',name:'Cracovia',sport:'football'},
+{id:'cracovia-ih',name:'Cracovia',sport:'hockey'}];
+var ICONS={football:'⚽',basketball:'🏀',volleyball:'🏐',hockey:'🏒'};
+var fixFilter='all',impEvents=[],impTeam='stal-fb';
+function teamById(id){return TEAMS.find(function(x){return x.id===id;});}
+function teamLabel(x){return x.name+' ('+t('sp_'+x.sport)+')';}
+function teamIcon(id){var x=teamById(id);return x?'<span class="mr-1.5" title="'+esc(teamLabel(x))+'">'+ICONS[x.sport]+'</span>':'';}
+window.setFixFilter=function(id){fixFilter=id;renderFix();};
+function fixTools(){
+var chips=[{id:'all',label:t('fAll'),title:t('fAll')}].concat(TEAMS.map(function(x){return{id:x.id,label:ICONS[x.sport]+' '+x.name,title:teamLabel(x)};}));
+return '<div class="flex gap-2 mb-4"><button onclick="openImport()" class="'+BTN_GHOST+'flex-1">'+t('impBtn')+'</button><button onclick="openFix()" class="'+BTN_PRIMARY+'flex-1">'+t('addFix')+'</button></div>'+
+'<div class="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1 mb-4">'+chips.map(function(c){
+var on=fixFilter===c.id;
+return '<button onclick="setFixFilter(\''+c.id+'\')" title="'+esc(c.title)+'" class="shrink-0 rounded-full px-4 py-2 text-sm border '+(on?'bg-ink text-bg border-ink font-medium':'bg-panel text-mute border-line')+'">'+esc(c.label)+'</button>';
+}).join('')+'</div>';
+}
+window.openImport=function(){
+impEvents=[];
+openModal(modalHead(t('impTitle'))+'<div class="space-y-3.5">'+
+field(t('lblClub'),sel('impTeam',TEAMS.map(function(x){return{v:x.id,l:teamLabel(x)};}),impTeam))+
+field(t('impFile'),'<input id="impFile" type="file" accept=".ics,text/calendar" class="'+INPUT+'">')+
+field(t('impPaste'),'<textarea id="impText" rows="4" placeholder="BEGIN:VCALENDAR..." class="'+INPUT+' font-mono"></textarea>')+
+'<button type="button" onclick="parseImport()" class="'+BTN_GHOST+'w-full">'+t('impParse')+'</button><div id="impPreview"></div></div>');
+$('impFile').addEventListener('change',function(e){
+var f=e.target.files[0];if(!f)return;
+var r=new FileReader();
+r.onload=function(){$('impText').value=r.result;parseImport();};
+r.onerror=function(){toast(t('impReadFail'));};
+r.readAsText(f);
+});
+};
+window.parseImport=function(){
+var have={};S.fixtures.forEach(function(m){have[fixKey(m.team,m.when)]=1;});
+impEvents=parseICS($('impText').value).sort(function(a,b){return a.when.localeCompare(b.when);}).map(function(e){
+var k=fixKey(e.summary,e.when),dup=!!have[k];have[k]=1;
+return{summary:e.summary,when:e.when,venue:e.venue||'',dup:dup,on:!dup};
+});
+renderImpPreview();
+};
+function renderImpPreview(){
+var box=$('impPreview');
+if(!impEvents.length){box.innerHTML='<p class="text-sm text-mute text-center py-4">'+t('impNone')+'</p>';return;}
+box.innerHTML='<div class="flex items-center justify-between gap-3 text-sm mb-1"><span class="font-medium">'+t('impFound').replace('{n}',impEvents.length)+'</span><button type="button" onclick="impToggleAll()" class="text-accent">'+t('impAll')+'</button></div>'+
+'<p class="text-xs text-mute mb-2">'+t('impHint')+'</p><div class="border border-line rounded-xl divide-y divide-line max-h-64 overflow-y-auto">'+
+impEvents.map(function(e,i){
+var tm=fmtTime(e.when);
+return '<label class="flex gap-3 items-start p-3 '+(e.dup?'opacity-50':'')+'"><input type="checkbox" class="mt-1 w-5 h-5 shrink-0" style="accent-color:#7cc4ff" '+(e.dup?'disabled':(e.on?'checked':''))+' onchange="impSet('+i+',this.checked)"><span class="min-w-0 text-sm"><span class="block font-medium break-words">'+esc(e.summary)+'</span><span class="block text-mute break-words">'+fmtDate(e.when)+(tm?' • '+tm:'')+(e.venue?' • '+esc(e.venue):'')+'</span>'+(e.dup?'<span class="block text-xs text-yellow-300">'+t('impDup')+'</span>':'')+'</span></label>';
+}).join('')+'</div><button id="impAdd" type="button" onclick="addImport()" class="'+BTN_PRIMARY+'w-full mt-3"></button>';
+impCount();
+}
+function impCount(){
+var n=impEvents.filter(function(e){return e.on&&!e.dup;}).length,b=$('impAdd');
+if(b){b.textContent=t('impAddBtn')+' ('+n+')';b.disabled=!n;b.classList.toggle('opacity-50',!n);}
+}
+window.impSet=function(i,v){impEvents[i].on=v;impCount();};
+window.impToggleAll=function(){
+var any=impEvents.some(function(e){return !e.dup&&!e.on;});
+impEvents.forEach(function(e){if(!e.dup)e.on=any;});renderImpPreview();
+};
+window.addImport=function(){
+var sel2=document.querySelector('#modalBox [name=impTeam]');
+impTeam=sel2?sel2.value:impTeam;
+var pick=impEvents.filter(function(e){return e.on&&!e.dup;});
+if(!pick.length){toast(t('impNothing'));return;}
+pick.forEach(function(e){S.fixtures.push({id:uid('m_'),team:e.summary,when:e.when,venue:e.venue,teamId:impTeam});});
+save();closeModal();fixFilter='all';
+if(tab!=='fix')showTab('fix');else renderFix();
+toast(t('impAdded').replace('{n}',pick.length));
+};
 function renderFix(){
 var now=Date.now();
-var list=S.fixtures.slice().sort(function(a,b){return(a.when||'9999').localeCompare(b.when||'9999');});
+var list=S.fixtures.slice().sort(function(a,b){return(a.when||'9999').localeCompare(b.when||'9999');}).filter(function(m){return fixFilter==='all'||m.teamId===fixFilter;});
 var rows=list.map(function(m){
 var past=m.when&&new Date(m.when).getTime()<now-3*3600*1000;
 var exists=S.accreds.some(function(a){return a.fixtureId===m.id;});
 return '<tr class="border-t border-line align-top '+(past?'opacity-50':'')+'">'+
 '<td class="py-3 pr-3 whitespace-nowrap text-sm"><div class="font-medium">'+fmtDate(m.when).replace(/ \d{4}$/,'')+'</div><div class="text-mute">'+(fmtTime(m.when)||'–')+'</div></td>'+
-'<td class="py-3 pr-3 min-w-0"><div class="font-medium break-words">'+esc(m.team)+'</div><div class="text-sm text-mute break-words">'+esc(m.venue)+'</div>'+
+'<td class="py-3 pr-3 min-w-0"><div class="font-medium break-words">'+teamIcon(m.teamId)+esc(m.team)+'</div><div class="text-sm text-mute break-words">'+esc(m.venue)+'</div>'+
 '<div class="flex gap-4 mt-2 text-sm"><button onclick="openFix(\''+m.id+'\')" class="text-accent">'+t('edit')+'</button><button onclick="delFix(\''+m.id+'\')" class="text-red-300">'+t('remove')+'</button></div></td>'+
 '<td class="py-3 text-right"><button onclick="applyFor(\''+m.id+'\')" class="rounded-lg px-3 py-2 text-xs font-medium '+(exists?'bg-panel2 border border-line text-mute':'bg-accent text-bg')+'">'+(exists?t('applied'):t('applyBtn'))+'</button></td></tr>';
 }).join('');
-$('v-fix').innerHTML=heading(t('fixTitle'),t('fixSub'),'<button onclick="openFix()" class="'+BTN_PRIMARY+'">'+t('addFix')+'</button>')+
+$('v-fix').innerHTML=heading(t('fixTitle'),t('fixSub'))+fixTools()+
 (list.length?'<div class="bg-panel border border-line rounded-2xl px-4 overflow-x-auto"><table class="w-full"><tbody>'+rows+'</tbody></table></div>':'<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">'+t('fixEmpty')+'</div>');
 }
 window.openFix=function(id){
@@ -415,13 +518,14 @@ var m=id?S.fixtures.find(function(x){return x.id===id;}):null;var v=m||{};
 openModal(modalHead(m?t('editFix'):t('newFix'))+
 '<form onsubmit="saveFix(event,\''+(m?m.id:'')+'\')" class="space-y-3.5">'+
 field(t('lblTeam'),'<input name="team" required value="'+esc(v.team)+'" class="'+INPUT+'">')+
-field(t('lblWhen'),'<input type="datetime-local" name="when" required value="'+esc(v.when)+'" class="'+INPUT+'">')+
+field(t('lblClub'),sel('teamId',[{v:'',l:t('noTeam')}].concat(TEAMS.map(function(x){return{v:x.id,l:teamLabel(x)};})),v.teamId||''))+
+field(t('lblWhen'),'<input type="datetime-local" name="when" required value="'+esc(v.when&&v.when.length===10?v.when+'T00:00':v.when)+'" class="'+INPUT+'">')+
 field(t('lblVenue'),'<input name="venue" value="'+esc(v.venue)+'" class="'+INPUT+'">')+
 '<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">'+t('cancel')+'</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">'+t('save')+'</button></div></form>');
 };
 window.saveFix=function(e,id){
 e.preventDefault();var f=new FormData(e.target);
-var data={team:f.get('team').trim(),when:f.get('when'),venue:f.get('venue').trim()};
+var data={team:f.get('team').trim(),when:f.get('when'),venue:f.get('venue').trim(),teamId:f.get('teamId')||''};
 if(!data.team)return;
 if(id){var m=S.fixtures.find(function(x){return x.id===id;});if(m)Object.assign(m,data);}
 else{data.id=uid('m_');S.fixtures.push(data);}
