@@ -868,7 +868,7 @@ var info='<dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">'+
 '<div><dt class="text-xs text-mute">Dyscyplina / zespół</dt><dd class="font-medium mt-1">'+esc([m.sport,m.team].filter(Boolean).join(' · ')||'Nie podano')+'</dd></div></dl>';
 var pending='<p class="text-sm text-mute">Ta sekcja zostanie aktywowana po wdrożeniu tabel Centrum wydarzeń. Na tym etapie nie zapisuje jeszcze zmian.</p>';
 host.innerHTML='<div class="mb-5"><button type="button" onclick="closeEventDetails()" class="text-sm text-accent mb-4">← Wróć do kalendarza</button><div class="pd-panel-kicker">CENTRUM WYDARZEŃ / SZCZEGÓŁY</div><h1 class="text-3xl font-semibold">'+eventTitle+'</h1><p class="text-sm text-mute mt-2">'+esc([m.league,m.venue].filter(Boolean).join(' · '))+'</p></div>'+
-'<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">'+panel('Informacje',info)+panel('Zespół',pending)+panel('Przygotowanie · checklista',pending)+panel('Akredytacje',pending)+panel('Raport po wydarzeniu',pending)+'</div>';
+'<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">'+panel('Informacje',info)+panel('Zespół',pending)+panel('Przygotowanie · checklista',pending)+panel('Zadania',pending)+panel('Akredytacje',pending)+panel('Raport po wydarzeniu',pending)+'</div>';
 }
 function renderLinks(){
 var tiles=S.links.map(function(l){
