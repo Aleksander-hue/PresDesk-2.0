@@ -873,20 +873,109 @@ host.innerHTML=heading('Centrum wydarzeń','Wspólny kalendarz i lista wydarzeń
 window.setEventCenterView=function(view){if(view!=='calendar'&&view!=='list')return;eventCenterView=view;renderEventCenter();};
 window.changeEventMonth=function(delta){eventCenterMonth=new Date(eventCenterMonth.getFullYear(),eventCenterMonth.getMonth()+delta,1);renderEventCenter();};
 window.goToEventToday=function(){var n=new Date();eventCenterMonth=new Date(n.getFullYear(),n.getMonth(),1);renderEventCenter();};
-window.openEventDetails=function(id){selectedEventId=id;renderEventCenter();window.scrollTo(0,0);};
-window.closeEventDetails=function(){selectedEventId=null;renderEventCenter();};
+async function loadEventDetails(id){
+eventDetailsLoading=true;eventDetailsError='';eventDetailsData=null;renderEventCenter();
+try{
+if(!activeWorkspace||!activeWorkspace.id)throw new Error('Brak aktywnego workspace.');
+var wid=activeWorkspace.id;
+var results=await Promise.all([
+supabase.from('workspace_event_assignments').select('id,user_id,event_role,notes').eq('workspace_id',wid).eq('fixture_key',id).order('created_at'),
+supabase.from('workspace_event_checklist_items').select('id,title,is_completed,completed_by,sort_order').eq('workspace_id',wid).eq('fixture_key',id).order('sort_order'),
+supabase.from('workspace_event_tasks').select('id,title,description,assigned_to,due_at,priority,status').eq('workspace_id',wid).eq('fixture_key',id).order('due_at',{ascending:true,nullsFirst:false}),
+supabase.from('workspace_event_reports').select('id,summary,execution_status,team_summary,notes').eq('workspace_id',wid).eq('fixture_key',id).maybeSingle(),
+supabase.from('workspace_event_accreditation_shares').select('id,user_id,status,shared_at').eq('workspace_id',wid).eq('fixture_key',id).order('shared_at'),
+supabase.rpc('get_workspace_event_member_directory',{_workspace_id:wid})
+]);
+results.forEach(function(r){if(r.error)throw r.error;});
+var report=results[3].data||null,pubs=[];
+if(report){
+var pr=await supabase.from('workspace_event_report_publications').select('id,title,url,publication_type').eq('workspace_id',wid).eq('report_id',report.id).order('created_at');
+if(pr.error)throw pr.error;pubs=pr.data||[];
+}
+if(selectedEventId!==id)return;
+eventDetailsData={assignments:results[0].data||[],checklist:results[1].data||[],tasks:results[2].data||[],report:report,publications:pubs,shares:results[4].data||[],members:results[5].data||[]};
+}catch(err){
+if(selectedEventId===id)eventDetailsError=errText(err)||'Nie udało się pobrać szczegółów wydarzenia.';
+}finally{
+if(selectedEventId===id){eventDetailsLoading=false;renderEventCenter();}
+}
+}
+function eventMemberName(id){
+var members=eventDetailsData&&eventDetailsData.members||[];
+var member=members.find(function(x){return x.member_user_id===id;});
+return member?member.display_name:'Członek redakcji';
+}
+function eventStatusLabel(status){
+return ({pending:'Oczekuje',accepted:'Zaakceptowana',rejected:'Odrzucona',todo:'Do zrobienia',in_progress:'W trakcie',done:'Zakończone',completed:'Zrealizowane',partially_completed:'Częściowo zrealizowane',cancelled:'Anulowane'})[status]||status||'—';
+}
 function renderEventDetails(m){
 var host=$('v-events'),eventTitle=esc(m.title||'Wydarzenie');
-function panel(title,body){return '<section class="bg-panel border border-line rounded-2xl p-4"><h2 class="font-semibold mb-3">'+title+'</h2>'+body+'</section>';}
+var header='<div class="mb-5"><button type="button" onclick="closeEventDetails()" class="text-sm text-accent mb-4">← Wróć do kalendarza</button><div class="pd-panel-kicker">CENTRUM WYDARZEŃ / SZCZEGÓŁY</div><h1 class="text-3xl font-semibold">'+eventTitle+'</h1><p class="text-sm text-mute mt-2">'+esc([m.league,m.venue].filter(Boolean).join(' · '))+'</p></div>';
+if(eventDetailsLoading){host.innerHTML=header+'<div class="rounded-2xl border border-line bg-panel p-8 text-center text-sm text-mute">Ładowanie szczegółów wydarzenia…</div>';return;}
+if(eventDetailsError){host.innerHTML=header+'<div class="rounded-2xl border border-line bg-panel p-6"><p class="text-sm text-red-400">'+esc(eventDetailsError)+'</p><button type="button" onclick="loadEventDetails(selectedEventId)" class="'+BTN_GHOST+' mt-3">Spróbuj ponownie</button></div>';return;}
+var d=eventDetailsData||{assignments:[],checklist:[],tasks:[],report:null,publications:[],shares:[],members:[]};
+function panel(title,body){return '<section class="bg-panel border border-line rounded-2xl p-4 min-w-0"><h2 class="font-semibold mb-3">'+title+'</h2>'+body+'</section>';}
 var info='<dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">'+
 '<div><dt class="text-xs text-mute">Termin</dt><dd class="font-medium mt-1">'+esc(eventDateLabel(m.date))+' '+esc(m.time||'')+'</dd></div>'+
 '<div><dt class="text-xs text-mute">Obiekt</dt><dd class="font-medium mt-1">'+esc(m.venue||'Nie podano')+'</dd></div>'+
 '<div><dt class="text-xs text-mute">Rozgrywki</dt><dd class="font-medium mt-1">'+esc(m.league||'Nie podano')+'</dd></div>'+
 '<div><dt class="text-xs text-mute">Dyscyplina / zespół</dt><dd class="font-medium mt-1">'+esc([m.sport,m.team].filter(Boolean).join(' · ')||'Nie podano')+'</dd></div></dl>';
-var pending='<p class="text-sm text-mute">Ta sekcja zostanie aktywowana po wdrożeniu tabel Centrum wydarzeń. Na tym etapie nie zapisuje jeszcze zmian.</p>';
-host.innerHTML='<div class="mb-5"><button type="button" onclick="closeEventDetails()" class="text-sm text-accent mb-4">← Wróć do kalendarza</button><div class="pd-panel-kicker">CENTRUM WYDARZEŃ / SZCZEGÓŁY</div><h1 class="text-3xl font-semibold">'+eventTitle+'</h1><p class="text-sm text-mute mt-2">'+esc([m.league,m.venue].filter(Boolean).join(' · '))+'</p></div>'+
-'<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">'+panel('Informacje',info)+panel('Zespół',pending)+panel('Przygotowanie · checklista',pending)+panel('Zadania',pending)+panel('Akredytacje',pending)+panel('Raport po wydarzeniu',pending)+'</div>';
+var roleNames={photographer:'Fotografowie',commentator:'Komentatorzy',editor:'Redaktorzy'};
+var teamHtml=['photographer','commentator','editor'].map(function(role){
+var items=d.assignments.filter(function(a){return a.event_role===role;});
+return '<div class="mb-3 last:mb-0"><div class="text-xs font-semibold text-mute mb-1">'+roleNames[role]+'</div>'+
+(items.length?items.map(function(a){return '<div class="py-1.5 border-b border-line last:border-0"><div class="text-sm">'+esc(eventMemberName(a.user_id))+'</div>'+(a.notes?'<div class="text-xs text-mute">'+esc(a.notes)+'</div>':'')+'</div>';}).join(''):'<p class="text-sm text-mute">Brak przydzielonych osób.</p>')+'</div>';
+}).join('');
+var doneCount=d.checklist.filter(function(x){return x.is_completed;}).length;
+var progress=d.checklist.length?Math.round(doneCount/d.checklist.length*100):0;
+var checklistHtml='<div class="flex items-center justify-between text-xs text-mute mb-2"><span>'+doneCount+' / '+d.checklist.length+' wykonanych</span><strong>'+progress+'%</strong></div><div class="h-2 rounded-full bg-panel2 overflow-hidden mb-3"><div class="h-full bg-accent" style="width:'+progress+'%"></div></div>'+
+(d.checklist.length?d.checklist.map(function(item){return '<label class="flex items-center gap-2 py-2 border-b border-line last:border-0"><input type="checkbox" '+(item.is_completed?'checked':'')+' onchange="toggleEventChecklistItem(\''+esc(item.id)+'\',this.checked)"><span class="text-sm '+(item.is_completed?'line-through text-mute':'')+'">'+esc(item.title)+'</span></label>';}).join(''):'<p class="text-sm text-mute">Brak punktów checklisty.</p>');
+var tasksHtml=d.tasks.length?d.tasks.map(function(task){
+var canChange=canEditWorkspace()||(currentUser&&task.assigned_to===currentUser.id);
+var due=task.due_at?new Date(task.due_at).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'}):'Bez terminu';
+return '<div class="py-3 border-b border-line last:border-0"><div class="font-medium text-sm">'+esc(task.title)+'</div>'+(task.description?'<p class="text-xs text-mute mt-1">'+esc(task.description)+'</p>':'')+
+'<div class="text-xs text-mute mt-1">'+esc(task.assigned_to?eventMemberName(task.assigned_to):'Nieprzypisane')+' · '+esc(due)+' · Priorytet: '+esc(task.priority)+'</div>'+
+'<select class="'+INPUT+' mt-2 max-w-[180px] text-xs" '+(canChange?'':'disabled')+' onchange="setEventTaskStatus(\''+esc(task.id)+'\',this.value)">'+
+['todo','in_progress','done'].map(function(status){return '<option value="'+status+'" '+(task.status===status?'selected':'')+'>'+eventStatusLabel(status)+'</option>';}).join('')+'</select></div>';
+}).join(''):'<p class="text-sm text-mute">Brak zadań dla tego wydarzenia.</p>';
+var report=d.report;
+var reportHtml=report?'<div class="space-y-3"><div><div class="text-xs text-mute">Status realizacji</div><div class="font-medium text-sm mt-1">'+esc(eventStatusLabel(report.execution_status))+'</div></div>'+
+'<div><div class="text-xs text-mute">Podsumowanie</div><p class="text-sm mt-1 whitespace-pre-wrap">'+esc(report.summary||'Nie dodano podsumowania.')+'</p></div>'+
+'<div><div class="text-xs text-mute">Zespół</div><p class="text-sm mt-1 whitespace-pre-wrap">'+esc(report.team_summary||'—')+'</p></div>'+
+'<div><div class="text-xs text-mute">Uwagi i problemy</div><p class="text-sm mt-1 whitespace-pre-wrap">'+esc(report.notes||'—')+'</p></div></div>':'<p class="text-sm text-mute">Raport nie został jeszcze przygotowany.</p>';
+var publicationsHtml=d.publications.length?'<div class="space-y-2">'+d.publications.map(function(pub){return '<a class="block text-sm text-accent underline break-all" href="'+esc(pub.url)+'" target="_blank" rel="noopener noreferrer">'+esc(pub.title)+'</a>';}).join('')+'</div>':'<p class="text-sm text-mute">Brak dodanych publikacji.</p>';
+var sharesHtml=d.shares.length?'<div class="space-y-2">'+d.shares.map(function(share){return '<div class="flex items-center justify-between gap-2 py-1"><div class="text-sm">'+esc(eventMemberName(share.user_id))+'</div><span class="text-xs rounded-lg bg-panel2 px-2 py-1">'+esc(eventStatusLabel(share.status))+'</span></div>';}).join('')+'</div>':'<p class="text-sm text-mute">Nikt nie udostępnił jeszcze statusu akredytacji.</p>';
+var ownShare=d.shares.find(function(x){return currentUser&&x.user_id===currentUser.id;});
+if(ownShare){
+sharesHtml+='<div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-line"><label class="text-xs text-mute">Twój status</label><select class="'+INPUT+' w-auto" onchange="updateOwnAccreditationShare(this.value)"><option value="pending" '+(ownShare.status==='pending'?'selected':'')+'>Oczekuje</option><option value="accepted" '+(ownShare.status==='accepted'?'selected':'')+'>Zaakceptowana</option><option value="rejected" '+(ownShare.status==='rejected'?'selected':'')+'>Odrzucona</option></select><button type="button" onclick="removeOwnAccreditationShare()" class="text-xs text-red-400">Wycofaj udostępnienie</button></div>';
+}else{
+sharesHtml+='<form onsubmit="shareAccreditationStatus(event)" class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-line"><span class="text-xs text-mute">Udostępnij redakcji swój status:</span><select name="status" class="'+INPUT+' w-auto"><option value="pending">Oczekuje</option><option value="accepted">Zaakceptowana</option><option value="rejected">Odrzucona</option></select><button type="submit" class="'+BTN_GHOST+'">Udostępnij status</button></form>';
 }
+host.innerHTML=header+'<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">'+
+panel('Informacje',info)+panel('Zespół redakcyjny',teamHtml)+panel('Przygotowanie · checklista',checklistHtml)+panel('Zadania',tasksHtml)+panel('Akredytacje · udostępnione statusy',sharesHtml)+panel('Raport po wydarzeniu',reportHtml+'<div class="mt-4 pt-3 border-t border-line"><h3 class="text-sm font-semibold mb-2">Publikacje</h3>'+publicationsHtml+'</div>')+
+'</div>';
+}
+window.openEventDetails=function(id){selectedEventId=id;eventDetailsData=null;eventDetailsLoading=true;loadEventDetails(id);window.scrollTo(0,0);};
+window.closeEventDetails=function(){selectedEventId=null;eventDetailsData=null;eventDetailsLoading=false;eventDetailsError='';renderEventCenter();};
+window.toggleEventChecklistItem=async function(id,checked){
+try{var r=await supabase.from('workspace_event_checklist_items').update({is_completed:!!checked}).eq('id',id).select('id').maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('Nie udało się zmienić punktu checklisty.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);await loadEventDetails(selectedEventId);}
+};
+window.setEventTaskStatus=async function(id,status){
+try{var r=await supabase.from('workspace_event_tasks').update({status:status}).eq('id',id).select('id').maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('Możesz zmieniać status tylko własnego zadania.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);await loadEventDetails(selectedEventId);}
+};
+window.shareAccreditationStatus=async function(e){
+e.preventDefault();if(!currentUser||!activeWorkspace)return;
+var status=nz(new FormData(e.target).get('status'));
+try{var r=await supabase.from('workspace_event_accreditation_shares').insert({workspace_id:activeWorkspace.id,fixture_key:selectedEventId,user_id:currentUser.id,status:status});if(r.error)throw r.error;toast('Udostępniono status akredytacji.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.updateOwnAccreditationShare=async function(status){
+var own=eventDetailsData.shares.find(function(x){return currentUser&&x.user_id===currentUser.id;});if(!own)return;
+try{var r=await supabase.from('workspace_event_accreditation_shares').update({status:status}).eq('id',own.id).select('id').maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('Nie udało się zmienić udostępnionego statusu.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.removeOwnAccreditationShare=async function(){
+var own=eventDetailsData.shares.find(function(x){return currentUser&&x.user_id===currentUser.id;});if(!own||!confirm('Wycofać udostępnienie statusu akredytacji?'))return;
+try{var r=await supabase.from('workspace_event_accreditation_shares').delete().eq('id',own.id);if(r.error)throw r.error;toast('Wycofano udostępnienie statusu.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
 function renderLinks(){
 var tiles=S.links.map(function(l){
 var has=!!l.url,host='';
