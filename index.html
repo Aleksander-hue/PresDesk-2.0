@@ -491,7 +491,8 @@ return '<div class="flex items-end justify-between gap-3 mb-5"><div><h1 class="t
 
 function renderOverview(){
 var now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
-var upcoming=S.fixtures.filter(function(m){return m.date&&m.date>=today;}).sort(function(a,b){return (a.when||'').localeCompare(b.when||'');}).slice(0,5);
+var upcomingAll=S.fixtures.filter(function(m){return m.date&&m.date>=today;}).sort(function(a,b){return (a.when||'').localeCompare(b.when||'');});
+var upcoming=upcomingAll.slice(0,5);
 var pending=S.accreds.filter(function(a){return a.status==='pending';}).length;
 var recent=S.accreds.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'');}).slice(0,3);
 function stat(label,value,detail,tabName){
@@ -512,7 +513,7 @@ $('v-overview').innerHTML=heading(t('overviewTitle'),t('overviewSub'))+
 '<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-6">'+
 stat(t('statAcc'),S.accreds.length,t('openAcc'),'acc')+
 stat(t('statPending'),pending,t('statPending'),'acc')+
-stat(t('statFixtures'),upcoming.length,t('openSchedule'),'fix')+
+stat(t('statFixtures'),upcomingAll.length,t('openSchedule'),'fix')+
 stat(t('statLinks'),S.links.length,t('quickTitle'),'links')+'</div>'+
 '<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">'+
 '<section class="bg-panel border border-line rounded-2xl overflow-hidden"><div class="flex items-center justify-between gap-3 p-4 border-b border-line"><h2 class="font-semibold">'+t('upcomingTitle')+'</h2><button onclick="showTab(\'fix\')" class="text-xs text-accent">'+t('openSchedule')+'</button></div>'+(eventRows||'<p class="p-5 text-sm text-mute">'+t('emptyUpcoming')+'</p>')+'</section>'+
