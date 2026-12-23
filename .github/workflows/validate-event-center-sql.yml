@@ -22,10 +22,17 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: 3.0.0
+          version: 3.8.0
 
       - name: Initialize local Supabase configuration
         run: supabase init
+
+      - name: Skip optional platform-only function revoke in local test copy
+        shell: bash
+        run: |
+          # Production has this platform helper; the vanilla local stack does not.
+          # Remove only the revoke statement from the ephemeral checkout, never from committed migrations.
+          sed -i '/revoke execute on function public.rls_auto_enable() from public, anon, authenticated;/d' supabase/migrations/20261223184845_create_pressdesk_hybrid_foundation.sql
 
       - name: Generate a temporary migration with the Supabase CLI
         shell: bash
