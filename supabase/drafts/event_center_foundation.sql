@@ -83,13 +83,17 @@ create table public.workspace_event_tasks (
   fixture_key text not null,
   title text not null check (char_length(btrim(title)) between 1 and 240),
   description text check (description is null or char_length(description) <= 5000),
-  assigned_to uuid references auth.users(id) on delete set null,
+  assigned_to uuid,
   due_at timestamptz,
   priority text not null default 'normal' check (priority in ('low', 'normal', 'high')),
   status text not null default 'todo' check (status in ('todo', 'in_progress', 'done')),
   created_by uuid default auth.uid() references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint workspace_event_tasks_assignee_member_fkey
+    foreign key (workspace_id, assigned_to)
+    references public.workspace_members(workspace_id, user_id)
+    on update restrict on delete set null (assigned_to),
   constraint workspace_event_tasks_fixture_fkey
     foreign key (workspace_id, fixture_key)
     references public.workspace_fixtures(workspace_id, record_key)
@@ -99,7 +103,7 @@ create table public.workspace_event_tasks (
 create index workspace_event_tasks_fixture_idx
   on public.workspace_event_tasks(workspace_id, fixture_key);
 create index workspace_event_tasks_assignee_status_idx
-  on public.workspace_event_tasks(assigned_to, status);
+  on public.workspace_event_tasks(workspace_id, assigned_to, status);
 create index workspace_event_tasks_workspace_due_idx
   on public.workspace_event_tasks(workspace_id, due_at);
 
