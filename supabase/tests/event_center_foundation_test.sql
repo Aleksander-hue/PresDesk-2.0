@@ -1,6 +1,6 @@
 begin;
 
-select plan(18);
+select plan(21);
 
 -- Deterministic identities; all setup is rolled back at the end.
 insert into auth.users (
@@ -22,6 +22,12 @@ insert into public.workspace_members (workspace_id, user_id, role)
 values
   ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', 'owner'),
   ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002', 'photographer');
+
+insert into public.profiles (id, full_name, editorial, card_number)
+values
+  ('10000000-0000-4000-8000-000000000001', 'Owner Editor', 'SektorZ', 'PRIVATE-OWNER-CARD'),
+  ('10000000-0000-4000-8000-000000000002', 'Member Photographer', 'SektorZ', 'PRIVATE-MEMBER-CARD'),
+  ('10000000-0000-4000-8000-000000000003', 'Outside User', 'SektorZ', 'PRIVATE-OUTSIDER-CARD');
 
 insert into public.workspace_fixtures (workspace_id, payload, created_by)
 values
@@ -80,6 +86,20 @@ select is(
   (select count(*)::integer from public.workspace_event_tasks),
   2,
   'member can read tasks in their workspace'
+);
+
+select results_eq(
+  $select display_name from public.get_workspace_event_member_directory(
+      '20000000-0000-4000-8000-000000000001'
+    ) order by display_name$,
+  array['Member Photographer', 'Owner Editor']::text[],
+  'member directory exposes only workspace member display names'
+);
+
+select is_empty(
+  $select card_number from public.profiles
+      where id = '10000000-0000-4000-8000-000000000001'$,
+  'member cannot read another members private press card number'
 );
 
 select results_eq(
@@ -208,8 +228,16 @@ select is_empty(
 );
 
 select is_empty(
-  $$select * from public.workspace_event_accreditation_shares$$,
+  $select * from public.workspace_event_accreditation_shares$,
   'non-member cannot read shared accreditation status'
+);
+
+select throws_ok(
+  $select * from public.get_workspace_event_member_directory(
+      '20000000-0000-4000-8000-000000000001'
+  )$,
+  '42501', null,
+  'non-member cannot access workspace member directory'
 );
 
 select * from finish();
