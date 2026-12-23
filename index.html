@@ -798,7 +798,7 @@ field(t('lblLeague'),'<input name="league" value="'+esc(v.league)+'" placeholder
 field(t('lblSide'),sel('side',[{v:'',l:'—'},{v:'home',l:t('sideHome')},{v:'away',l:t('sideAway')}],v.isHome===true?'home':(v.isHome===false?'away':'')))+
 '<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">'+t('cancel')+'</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">'+t('save')+'</button></div></form>');
 };
-window.saveFix=function(e,id){
+window.saveFix=async function(e,id){
 e.preventDefault();if(!canEditWorkspace()){toast('Brak uprawnień do edycji terminarza.');return;}var f=new FormData(e.target);
 var title=nz(f.get('title')),date=nz(f.get('date')),time=nz(f.get('time')).slice(0,5);
 if(!title){toast(t('errTitle'));return;}
@@ -808,9 +808,19 @@ var teamId=nz(f.get('teamId')),tm=teamById(teamId),side=f.get('side');
 var m=id?S.fixtures.find(function(x){return x.id===id;}):null;
 if(id&&!m){toast(t('errNotFound'));return;}
 var data={title:title,date:date,time:time,when:date+(time?'T'+time:''),venue:nz(f.get('venue')),league:nz(f.get('league')),teamId:teamId,team:tm?tm.name:(m&&!m.teamId?m.team||'':''),sport:tm?tm.sport:(m&&!m.teamId?m.sport||'':''),isHome:side==='home'?true:(side==='away'?false:null)};
-if(m)Object.assign(m,data);else S.fixtures.push(buildFix(data));
-save();closeModal();renderFix();toast(t('savedFix'));
-};
+var newFixtureKey='';
+if(m)Object.assign(m,data);else{var createdFixture=buildFix(data);S.fixtures.push(createdFixture);newFixtureKey=createdFixture.id;}
+save();closeModal();renderFix();
+var persisted=await flushSave();
+if(!persisted){toast('Wydarzenie zapisano lokalnie. Synchronizacja wymaga ponowienia.',5000);return;}
+if(newFixtureKey&&activeWorkspace&&cloudOk){
+try{
+var initialized=await supabase.rpc('initialize_workspace_event_checklist',{_workspace_id:activeWorkspace.id,_fixture_key:newFixtureKey});
+if(initialized.error)throw initialized.error;
+toast('Dodano wydarzenie i standardową checklistę.');
+}catch(err){toast('Wydarzenie zapisano, ale nie udało się utworzyć checklisty: '+errText(err),9000);}
+}else toast(t('savedFix'));
+}
 window.delFix=function(id){if(!canEditWorkspace()){toast('Brak uprawnień do edycji terminarza.');return;}if(!confirm(t('delFixQ')))return;S.fixtures=S.fixtures.filter(function(x){return x.id!==id;});save();renderFix();};
 window.applyFor=function(id){
 var m=S.fixtures.find(function(x){return x.id===id;});if(!m)return;
