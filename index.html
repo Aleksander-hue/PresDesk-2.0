@@ -490,23 +490,23 @@ return '<div class="flex items-end justify-between gap-3 mb-5"><div><h1 class="t
 }
 
 function renderOverview(){
-var now=new Date(),today=now.toISOString().slice(0,10);
+var now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
 var upcoming=S.fixtures.filter(function(m){return m.date&&m.date>=today;}).sort(function(a,b){return (a.when||'').localeCompare(b.when||'');}).slice(0,5);
 var pending=S.accreds.filter(function(a){return a.status==='pending';}).length;
 var recent=S.accreds.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'');}).slice(0,3);
 function stat(label,value,detail,tabName){
-return '<button type="button" onclick="showTab(\\''+tabName+'\\')" class="text-left bg-panel border border-line rounded-2xl p-4 hover:border-accent/50"><div class="text-xs text-mute">'+label+'</div><div class="text-3xl font-semibold tracking-tight mt-2">'+value+'</div><div class="text-xs text-mute mt-1">'+detail+'</div></button>';
+return '<button type="button" onclick="showTab(\''+tabName+'\')" class="text-left bg-panel border border-line rounded-2xl p-4 hover:border-accent/50"><div class="text-xs text-mute">'+label+'</div><div class="text-3xl font-semibold tracking-tight mt-2">'+value+'</div><div class="text-xs text-mute mt-1">'+detail+'</div></button>';
 }
 var eventRows=upcoming.map(function(m){
-return '<button type="button" onclick="showTab(\\'fix\\')" class="w-full flex items-center gap-3 text-left p-3 border-b border-line last:border-0"><div class="w-12 shrink-0 text-center rounded-xl bg-panel2 py-2"><div class="text-xs text-mute">'+esc((m.date||'').slice(8,10)+'.'+(m.date||'').slice(5,7))+'</div><div class="text-[10px] text-mute">'+esc(m.time||'')+'</div></div><div class="min-w-0 flex-1"><div class="font-medium text-sm break-words">'+fixIcon(m)+esc(m.title)+'</div><div class="text-xs text-mute mt-0.5">'+esc([m.league,m.venue].filter(Boolean).join(' • '))+'</div></div><span class="text-mute">›</span></button>';
+return '<button type="button" onclick="showTab(\'fix\')" class="w-full flex items-center gap-3 text-left p-3 border-b border-line last:border-0"><div class="w-12 shrink-0 text-center rounded-xl bg-panel2 py-2"><div class="text-xs text-mute">'+esc((m.date||'').slice(8,10)+'.'+(m.date||'').slice(5,7))+'</div><div class="text-[10px] text-mute">'+esc(m.time||'')+'</div></div><div class="min-w-0 flex-1"><div class="font-medium text-sm break-words">'+fixIcon(m)+esc(m.title)+'</div><div class="text-xs text-mute mt-0.5">'+esc([m.league,m.venue].filter(Boolean).join(' • '))+'</div></div><span class="text-mute">›</span></button>';
 }).join('');
 var recentRows=recent.map(function(a){
 var st=STATUS[a.status]||STATUS.pending;
-return '<button type="button" onclick="showTab(\\'acc\\')" class="w-full flex items-center justify-between gap-3 text-left p-3 border-b border-line last:border-0"><span class="min-w-0"><span class="block text-sm font-medium break-words">'+esc(a.title)+'</span><span class="block text-xs text-mute mt-0.5">'+fmtDate(a.date)+'</span></span><span class="text-xs rounded-full border px-2.5 py-1 '+st.badge+'">'+st.label+'</span></button>';
+return '<button type="button" onclick="showTab(\'acc\')" class="w-full flex items-center justify-between gap-3 text-left p-3 border-b border-line last:border-0"><span class="min-w-0"><span class="block text-sm font-medium break-words">'+esc(a.title)+'</span><span class="block text-xs text-mute mt-0.5">'+fmtDate(a.date)+'</span></span><span class="text-xs rounded-full border px-2.5 py-1 '+st.badge+'">'+st.label+'</span></button>';
 }).join('');
 var quick=S.links.slice(0,4).map(function(l){
-var host='';try{host=new URL(l.url).hostname.replace(/^www\\./,'');}catch(e){}
-return '<a '+(l.url?'href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer"':'href="#" onclick="event.preventDefault();showTab(\\'links\\')"')+' class="bg-panel border border-line rounded-xl p-3 min-w-0"><span class="block text-sm font-medium truncate">'+esc(l.name)+'</span><span class="block text-xs text-mute truncate mt-1">'+esc(host||t('setUrl'))+'</span></a>';
+var host='';try{host=new URL(l.url).hostname.replace(/^www\./,'');}catch(e){}
+return '<a '+(l.url?'href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer"':'href="#" onclick="event.preventDefault();showTab(\'links\')"')+' class="bg-panel border border-line rounded-xl p-3 min-w-0"><span class="block text-sm font-medium truncate">'+esc(l.name)+'</span><span class="block text-xs text-mute truncate mt-1">'+esc(host||t('setUrl'))+'</span></a>';
 }).join('');
 $('v-overview').innerHTML=heading(t('overviewTitle'),t('overviewSub'))+
 '<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-6">'+
@@ -515,8 +515,8 @@ stat(t('statPending'),pending,t('statPending'),'acc')+
 stat(t('statFixtures'),upcoming.length,t('openSchedule'),'fix')+
 stat(t('statLinks'),S.links.length,t('quickTitle'),'links')+'</div>'+
 '<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">'+
-'<section class="bg-panel border border-line rounded-2xl overflow-hidden"><div class="flex items-center justify-between gap-3 p-4 border-b border-line"><h2 class="font-semibold">'+t('upcomingTitle')+'</h2><button onclick="showTab(\\'fix\\')" class="text-xs text-accent">'+t('openSchedule')+'</button></div>'+(eventRows||'<p class="p-5 text-sm text-mute">'+t('emptyUpcoming')+'</p>')+'</section>'+
-'<section class="bg-panel border border-line rounded-2xl overflow-hidden"><div class="flex items-center justify-between gap-3 p-4 border-b border-line"><h2 class="font-semibold">'+t('recentAccTitle')+'</h2><button onclick="showTab(\\'acc\\')" class="text-xs text-accent">'+t('openAcc')+'</button></div>'+(recentRows||'<p class="p-5 text-sm text-mute">'+t('emptyAcc')+'</p>')+'</section></div>'+
+'<section class="bg-panel border border-line rounded-2xl overflow-hidden"><div class="flex items-center justify-between gap-3 p-4 border-b border-line"><h2 class="font-semibold">'+t('upcomingTitle')+'</h2><button onclick="showTab(\'fix\')" class="text-xs text-accent">'+t('openSchedule')+'</button></div>'+(eventRows||'<p class="p-5 text-sm text-mute">'+t('emptyUpcoming')+'</p>')+'</section>'+
+'<section class="bg-panel border border-line rounded-2xl overflow-hidden"><div class="flex items-center justify-between gap-3 p-4 border-b border-line"><h2 class="font-semibold">'+t('recentAccTitle')+'</h2><button onclick="showTab(\'acc\')" class="text-xs text-accent">'+t('openAcc')+'</button></div>'+(recentRows||'<p class="p-5 text-sm text-mute">'+t('emptyAcc')+'</p>')+'</section></div>'+
 '<section class="mt-4"><h2 class="font-semibold mb-3">'+t('quickTitle')+'</h2><div class="grid grid-cols-2 md:grid-cols-4 gap-3">'+(quick||'')+'</div></section>';
 }
 window.showTab=showTab;
