@@ -9,9 +9,9 @@ for (let i = 0; i < scripts.length; i += 1) {
   const [, attributes, source] = scripts[i];
   if (/\bsrc\s*=/.test(attributes)) continue;
   if (!source.trim()) continue;
-  new vm.Script(source, { filename: \`index.html:inline-script-\${i + 1}\` });
+  new vm.Script(source, { filename: 'index.html:inline-script-' + (i + 1) });
   checked += 1;
 }
 
 if (!checked) throw new Error('No inline JavaScript blocks were found.');
-console.log(\`Validated \${checked} inline JavaScript block(s).\`);
+console.log('Validated ' + checked + ' inline JavaScript block(s).');
