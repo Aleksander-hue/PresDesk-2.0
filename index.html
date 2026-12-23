@@ -998,3 +998,16 @@ closeModal();toast(t('profSaved'));
 applyStatic();setAuthMode('login');
 var r=await supabase.auth.getSession();
 if(r.error){showAuthError(r.error.message);return;}
+if(r.data.session)await enterApp(r.data.session.user);
+supabase.auth.onAuthStateChange(function(event){
+if(event==='SIGNED_OUT'){
+ready=false;cloudOk=false;currentUser=null;
+$('nav').classList.add('hidden');$('appMain').classList.add('hidden');
+$('authGate').classList.remove('hidden');
+}
+});
+})();
+})();
+</script>
+</body>
+</html>
