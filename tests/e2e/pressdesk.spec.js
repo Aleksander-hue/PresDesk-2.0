@@ -24,6 +24,7 @@ async function mockSupabase(page) {
 
 test.beforeEach(async ({ page }) => {
   await mockSupabase(page);
+  await page.addInitScript(() => localStorage.setItem('pressdesk.theme', 'light'));
   await page.goto('/');
   await expect(page.locator('#authForm')).toBeVisible();
 });
