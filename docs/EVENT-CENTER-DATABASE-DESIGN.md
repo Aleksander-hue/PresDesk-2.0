@@ -174,3 +174,27 @@ Przy tworzeniu wydarzenia aplikacja pobiera aktywne pozycje szablonu i kopiuje j
 - Menedżerowie mogą zarządzać przydziałami, checklistami, zadaniami i raportami.
 - Akredytacje pozostają prywatne, dopóki użytkownik nie udostępni statusu.
 - Usunięcie lub zmiana rekordu w jednej nowej tabeli nie może usuwać wydarzeń ani danych z innych tabel.
+
+
+## Roboczy SQL i ochrona danych
+
+Pełny szkic SQL znajduje się w `supabase/drafts/event_center_foundation.sql`. To celowo nie jest plik migracji — Supabase GitHub Integration nie może go automatycznie wykonać. Ostateczny plik migracji musi zostać utworzony przez `supabase migration new event_center_foundation`, a następnie uzupełniony sprawdzonym SQL.
+
+Wersja robocza doprecyzowuje kilka zabezpieczeń:
+- FK do `workspace_fixtures(workspace_id, record_key)` używa `ON DELETE RESTRICT`, nie `CASCADE`, aby przypadkowe usunięcie wydarzenia nie kasowało danych redakcyjnych.
+- `get_workspace_event_fixture_keys_in_use` zwraca klucze wydarzeń posiadających dane w module. Istniejąca funkcja `syncCollection()` powinna pomijać te klucze podczas czyszczenia rekordów nieobecnych w lokalnej kolekcji.
+- Domyślna checklista jest tworzona idempotentnie przy pierwszym wywołaniu `initialize_workspace_event_checklist`; kolejne wywołania nie duplikują punktów.
+- Członkowie aktualizują tylko kolumnę statusu checklisty/zadania/udostępnienia. Edycja pozostałych pól checklisty i zadania odbywa się przez wąskie funkcje z walidacją roli.
+- Funkcje z podwyższonymi uprawnieniami są w schemacie `private`, mają `search_path = ''`, sprawdzają `auth.uid()` i rolę; publiczne wrappery mają `SECURITY INVOKER`.
+
+### Status weryfikacji
+
+- [x] Schemat istniejących tabel i funkcji sprawdzony odczytowo.
+- [x] 66 wydarzeń; 0 pustych kluczy `record_key`; 0 duplikatów pary `(workspace_id, record_key)`.
+- [x] Unikalny indeks `workspace_fixtures_workspace_record_key_uidx` potwierdzony.
+- [x] Szkic SQL przygotowany poza katalogiem migracji.
+- [ ] Migracja wygenerowana przez Supabase CLI.
+- [ ] Testy pgTAP na lokalnej/preview bazie.
+- [ ] Testy RLS: anon, członek workspace, menedżer, użytkownik spoza workspace.
+- [ ] Integracja ochrony usuwania w `syncCollection()`.
+- [ ] Zastosowanie migracji na produkcji po pozytywnych testach i osobnej kontroli.
