@@ -220,8 +220,10 @@ out.links=ensureIds(links.length?links:defaults().links,'l_');
 return out;
 }
 
+function localStorageKey(){return currentUser&&currentUser.id?KEY+'.user.'+currentUser.id:KEY+'.guest';}
+
 function loadLocal(){
-try{return normalizeData(JSON.parse(localStorage.getItem(KEY)));}
+try{return normalizeData(JSON.parse(localStorage.getItem(localStorageKey())));}
 catch(e){return defaults();}
 }
 
@@ -230,7 +232,7 @@ var LANG_KEY='presdesk_lang';
 var translations={
 pl:{title:"Press Hub – akredytacje",authSub:"Zaloguj się, aby przejść do panelu akredytacji.",authLogin:"Zaloguj się",authCreate:"Utwórz konto",authRegister:"Zarejestruj się",noAccount:"Nie masz konta?",haveAccount:"Masz już konto?",password:"Hasło",emailPh:"adres@email.pl",passPh:"Minimum 6 znaków",editorial:"Redakcja",otherFreelance:"Inna / Freelance",edPh:"Wpisz nazwę redakcji",edErr:"Wpisz nazwę redakcji.",authFail:"Nie udało się wykonać operacji.",accCreated:"Konto utworzone. Potwierdź adres e-mail, a następnie zaloguj się.",
 navCard:"Legitymacja",navAcc:"Akredytacje",navFix:"Terminarz",navLinks:"Linki",loggedAs:"Zalogowano jako",profile:"Profil",logout:"Wyloguj",close:"Zamknij",cardAlt:"Legitymacja prasowa",
-saveLocalFail:"Nie udało się zapisać lokalnej kopii",saveCloudFail:"Błąd zapisu w Supabase",loadCloudFail:"Błąd odczytu Supabase (tryb lokalny, bez synchronizacji)",
+saveLocalFail:"Nie udało się zapisać lokalnej kopii",saveCloudFail:"Błąd zapisu w Supabase",loadCloudFail:"Tryb lokalny: synchronizacja chmurowa jest wyłączona podczas migracji PressDesk.",
 stPending:"Oczekująca",stAccepted:"Przyjęta",stRejected:"Odrzucona",fAll:"Wszystkie",fAccepted:"Przyjęte",fPending:"Oczekujące",fRejected:"Odrzucone",sysOther:"Inne",
 noDate:"Bez daty",copied:"Skopiowano",fieldEmpty:"Pole jest puste",copyFail:"Nie udało się skopiować",
 cardTitle:"Legitymacja",cardSub:"Zawsze pod ręką przy bramce i w formularzach",addPhoto:"Dodaj zdjęcie legitymacji",changePhoto:"Zmień / wgraj zdjęcie",fullscreen:"Pełny ekran",remove:"Usuń",edit:"Edytuj",
@@ -242,7 +244,7 @@ linksTitle:"Linki",linksSub:"Panele logowania i strony prasowe klubów",addLink:
 impBtn:"Importuj terminarz (.ics)",impTitle:"Import terminarza",lblClub:"Moja drużyna",noTeam:"— brak —",impFile:"Plik .ics",impPaste:"Albo wklej tekst kalendarza .ics",impParse:"Wczytaj mecze",impNone:"Nie znaleziono żadnych meczów w tym kalendarzu.",impFound:"Znaleziono meczów: {n}",impDup:"Już w terminarzu",impAddBtn:"Dodaj do terminarza",impAdded:"Dodano meczów: {n}",impNothing:"Nie zaznaczono żadnych meczów",impAll:"Zaznacz / odznacz wszystkie",impHint:"Odznacz mecze wyjazdowe, których nie chcesz dodawać.",impReadFail:"Nie udało się odczytać pliku",sp_football:"piłka nożna",sp_basketball:"koszykówka",sp_volleyball:"siatkówka",sp_hockey:"hokej",errTitle:"Podaj nazwę wydarzenia",errDate:"Podaj datę",errName:"Podaj nazwę",errUrl:"Nieprawidłowy adres URL",errNotFound:"Nie znaleziono wpisu – odśwież aplikację",syncOffline:"Brak synchronizacji z Supabase – zmiany tylko lokalnie. Odśwież stronę.",syncNoRow:"zapis nie zwrócił wiersza (sprawdź uprawnienia RLS)",awayTag:"wyjazd",lblMatch:"Mecz",lblTime:"Godzina",lblSide:"Gospodarz / gość",sideHome:"U siebie",sideAway:"Wyjazd",profTitle:"Ustawienia profilu",lblCustomEd:"Własna nazwa redakcji",emailLbl:"Adres e-mail: ",profFail:"Nie udało się zapisać profilu",profSaved:"Zapisano profil"},
 en:{title:"Press Hub – accreditations",authSub:"Log in to open your accreditation dashboard.",authLogin:"Log in",authCreate:"Create account",authRegister:"Sign up",noAccount:"Don't have an account?",haveAccount:"Already have an account?",password:"Password",emailPh:"name@email.com",passPh:"At least 6 characters",editorial:"Outlet",otherFreelance:"Other / Freelance",edPh:"Enter outlet name",edErr:"Enter the outlet name.",authFail:"The operation failed.",accCreated:"Account created. Confirm your email address, then log in.",
 navCard:"Press card",navAcc:"Accreditations",navFix:"Schedule",navLinks:"Links",loggedAs:"Logged in as",profile:"Profile",logout:"Log out",close:"Close",cardAlt:"Press card",
-saveLocalFail:"Could not save the local copy",saveCloudFail:"Supabase save error",loadCloudFail:"Supabase read error (local mode, no sync)",
+saveLocalFail:"Could not save the local copy",saveCloudFail:"Supabase save error",loadCloudFail:"Local mode: cloud sync is disabled during the PressDesk migration.",
 stPending:"Pending",stAccepted:"Accepted",stRejected:"Rejected",fAll:"All",fAccepted:"Accepted",fPending:"Pending",fRejected:"Rejected",sysOther:"Other",
 noDate:"No date",copied:"Copied",fieldEmpty:"The field is empty",copyFail:"Could not copy",
 cardTitle:"Press card",cardSub:"Always at hand at the gate and in forms",addPhoto:"Add a photo of your press card",changePhoto:"Change / upload photo",fullscreen:"Full screen",remove:"Delete",edit:"Edit",
@@ -292,9 +294,9 @@ console.error(t(key),{code:err&&err.code,message:err&&err.message,details:err&&e
 toast(t(key)+': '+errText(err),10000);
 }
 function saveLocal(){
-try{localStorage.setItem(KEY,JSON.stringify(S));return true;}
+try{localStorage.setItem(localStorageKey(),JSON.stringify(S));return true;}
 catch(e){
-try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{card:Object.assign({},S.card,{img:''})})));}catch(e2){}
+try{localStorage.setItem(localStorageKey(),JSON.stringify(Object.assign({},S,{card:Object.assign({},S.card,{img:''})})));}catch(e2){}
 return false;
 }
 }
@@ -326,14 +328,7 @@ function saveNow(){saveLocal();if(!ready)return Promise.resolve(false);dirty=tru
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&dirty&&cloudOk)flushSave();});
 window.addEventListener('pagehide',function(){if(dirty&&cloudOk)flushSave();});
 async function loadFromSupabase(){
-var res=await supabase.from('app_data').select('data').eq('id',1).maybeSingle();
-if(res.error)throw res.error;
-var d=res.data&&res.data.data;
-if(d&&typeof d==='object'&&Object.keys(d).length)return normalizeData(d);
-var local=loadLocal();
-var ins=await supabase.from('app_data').upsert({id:1,data:local},{onConflict:'id'}).select('id');
-if(ins.error)throw ins.error;
-return local;
+throw new Error('Cloud sync is paused while the hybrid workspace data migration is completed. Local data remains available in this browser.');
 }
 
 function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
