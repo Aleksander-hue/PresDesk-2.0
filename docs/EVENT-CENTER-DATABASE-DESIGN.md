@@ -198,3 +198,15 @@ Wersja robocza doprecyzowuje kilka zabezpieczeń:
 - [ ] Testy RLS: anon, członek workspace, menedżer, użytkownik spoza workspace.
 - [ ] Integracja ochrony usuwania w `syncCollection()`.
 - [ ] Zastosowanie migracji na produkcji po pozytywnych testach i osobnej kontroli.
+
+
+### Dodatkowe zasady cyklu życia użytkowników
+
+- Przydziały i udostępnienia akredytacji są powiązane z członkostwem przez złożony FK `(workspace_id, user_id)` do `workspace_members`; usunięcie członka usuwa jego przydziały i udostępnienia.
+- Usunięcie członka automatycznie czyści `assigned_to` w jego zadaniach, ale nie usuwa samych zadań.
+- Pola audytowe `created_by` i `completed_by` mogą zostać wyzerowane po usunięciu konta; treść raportów i checklist nie znika z tego powodu.
+- Publikacje są komponentem raportu i znikają razem z usuniętym raportem. Usunięcie raportu pozostaje operacją menedżerską.
+
+### Testy SQL
+
+Plik `supabase/tests/event_center_foundation_test.sql` zawiera 18 asercji pgTAP obejmujących brak dostępu anon, odczyt członka i blokadę obcego workspace, status własnego zadania, ograniczenia kolumn checklisty/zadania, udostępnianie akredytacji, operacje menedżerskie oraz idempotencję checklisty. Workflow `.github/workflows/validate-event-center-sql.yml` generuje tymczasową migrację przez Supabase CLI i uruchamia lokalny stos Supabase wraz z testami. Testy muszą przejść przed przeniesieniem SQL do docelowej migracji.
