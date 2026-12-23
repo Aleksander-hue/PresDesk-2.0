@@ -18,6 +18,7 @@ The database foundation is applied to Supabase project `mrsawjhmteidabkdrtpc`:
 - `20261223184845_create_pressdesk_hybrid_foundation`
 - `20261223184912_harden_legacy_data_and_workspace_permissions`
 - `20261223185840_add_stable_record_keys_for_pressdesk_sync`
+- `20261223190100_fix_workspace_bootstrap_membership_policy`
 
 The legacy `public.app_data` row is retained but its API privileges and policies have been removed. This is intentional containment: the old single-row frontend no longer has cloud read/write access. Do not restore broad policies to make the old frontend work.
 
@@ -49,7 +50,7 @@ The feature branch `feature/hybrid-workspace-foundation` now connects `index.htm
 - validates imported and edited links to allow only `http:` and `https:`;
 - blocks shared fixture/link editing for roles without write permission.
 
-The stable-key migration adds generated `record_key` columns and unique indexes for accreditations, fixtures and links. Current database counts remain 3 personal accreditations, 66 shared fixtures and 4 shared links; all logical keys are unique.
+The stable-key migration adds generated `record_key` columns and unique indexes for accreditations, fixtures and links. The workspace bootstrap policy uses a narrowly scoped private security-definer helper so a new workspace creator can safely insert their own initial `owner` membership without opening membership writes to other users. Current database counts remain 3 personal accreditations, 66 shared fixtures and 4 shared links; all logical keys are unique.
 
 The app still needs full browser-level testing with at least two accounts and each workspace role. Secure invitation/redeem flow is not implemented; membership writes remain closed. Conflict resolution for simultaneous edits is not yet implemented (cloud writes are last-write-wins). Do not merge the PR until browser tests and the remaining onboarding/security work are complete.
 
