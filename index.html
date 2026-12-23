@@ -309,20 +309,10 @@ return true;
 }
 function flushSave(){
 clearTimeout(saveTimer);
-if(!dirty)return inflight;
-inflight=inflight.then(async function(){
-if(!dirty)return true;
-if(!cloudOk){dirty=false;toast(t('syncOffline'),10000);return false;}
+if(!dirty)return Promise.resolve(true);
 dirty=false;
-var snapshot=JSON.parse(JSON.stringify(S));
-try{
-var res=await supabase.from('app_data').upsert({id:1,data:snapshot},{onConflict:'id'}).select('id');
-if(res.error)throw res.error;
-if(!res.data||!res.data.length)throw {message:t('syncNoRow')};
-return true;
-}catch(err){dirty=true;reportErr('saveCloudFail',err);return false;}
-});
-return inflight;
+toast(t('syncOffline'),10000);
+return Promise.resolve(false);
 }
 function saveNow(){saveLocal();if(!ready)return Promise.resolve(false);dirty=true;return flushSave();}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&dirty&&cloudOk)flushSave();});
