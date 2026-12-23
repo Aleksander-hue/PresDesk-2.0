@@ -156,7 +156,7 @@ create table public.workspace_event_accreditation_shares (
   workspace_id uuid not null references public.workspaces(id) on delete restrict,
   fixture_key text not null,
   user_id uuid not null,
-  status text not null check (status in ('pending', 'submitted', 'approved', 'rejected', 'cancelled')),
+  status text not null check (status in ('pending', 'accepted', 'rejected')),
   shared_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint workspace_event_accreditation_shares_member_fkey
