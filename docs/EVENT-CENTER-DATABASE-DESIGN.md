@@ -196,8 +196,10 @@ Wersja robocza doprecyzowuje kilka zabezpieczeń:
 - [x] 18 testów pgTAP zaliczonych na lokalnym Supabase/PostgreSQL 17.
 - [x] Testy RLS: anon, członek workspace, menedżer, użytkownik spoza workspace.
 - [x] Integracja ochrony usuwania w `syncCollection()` — wydarzenia z danymi redakcyjnymi są zachowywane.
-- [ ] Podłączenie szczegółów wydarzenia do nowych tabel.
-- [ ] Zastosowanie migracji na produkcji po pełnej integracji i osobnej kontroli.
+- [x] Podłączenie szczegółów wydarzenia do nowych tabel.
+- [x] Operacje menedżerskie: przydziały, checklisty, zadania, raporty i publikacje.
+- [x] Automatyczne utworzenie standardowej checklisty po dodaniu wydarzenia; ręczna inicjalizacja dostępna dla starszych wydarzeń.
+- [ ] Zastosowanie migracji na produkcji po pełnej integracji, testach użytkownika i osobnej kontroli.
 
 
 ### Dodatkowe zasady cyklu życia użytkowników
@@ -215,3 +217,8 @@ Plik `supabase/tests/event_center_foundation_test.sql` zawiera 21 asercji pgTAP 
 ### Katalog członków workspace
 
 Aplikacja nie może odczytywać cudzych rekordów z `profiles`, ponieważ ich RLS jest celowo prywatne. Migracja dodaje więc wąskie RPC `get_workspace_event_member_directory`, które sprawdza członkostwo i zwraca wyłącznie `user_id`, `display_name` oraz `workspace_role`. Nie udostępnia numerów legitymacji ani ścieżek zdjęć legitymacji.
+
+
+### Integracja interfejsu
+
+Widok szczegółów pobiera wszystkie powiązane dane z Supabase. Menedżerowie mogą dodawać/edytować/usuwać przydziały, punkty checklisty i zadania, tworzyć/edytować raport oraz dodawać i usuwać publikacje. Członkowie mogą oznaczać checklistę, zmieniać status wyłącznie własnych zadań i dobrowolnie udostępniać lub wycofywać status akredytacji.
