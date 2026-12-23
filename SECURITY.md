@@ -15,7 +15,7 @@ Access is enforced by PostgreSQL Row Level Security. Hiding UI controls is not a
 ## Migration status
 The legacy `public.app_data` record has been copied into the new model: one personal profile, three personal accreditations, 66 fixtures and four links in the SektorZ workspace. The original legacy row remains intact and unassigned as a rollback/reference copy; its Data API privileges and policies have been removed.
 
-The feature-branch frontend currently uses account-scoped local storage and intentionally has cloud synchronization paused. It is not yet integrated with the new tables. Do not deploy it as the final production frontend until cloud integration, invitation/role-management flows, and browser-level access tests are complete.
+The feature-branch frontend is integrated with the hybrid tables for profile, personal accreditations, shared fixtures and links, and private press-card image storage. The default `main` branch still contains the legacy `app_data` client and is not compatible with the locked legacy table. The feature branch remains under browser-level verification; secure invitations and simultaneous-edit conflict resolution are not yet implemented.
 
 ## Credentials
 Only the Supabase publishable/anon client key may be used in browser code. Never expose a service-role or secret key in the frontend.
