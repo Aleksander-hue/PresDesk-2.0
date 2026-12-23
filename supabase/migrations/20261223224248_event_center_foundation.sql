@@ -796,3 +796,7 @@ grant execute on function public.update_workspace_event_task(uuid, text, text, u
 revoke all on function public.get_workspace_event_fixture_keys_in_use(uuid, text[]) from public, anon, authenticated;
 grant execute on function public.get_workspace_event_fixture_keys_in_use(uuid, text[]) to authenticated;
 
+
+
+-- Refresh the PostgREST schema cache so the new tables and RPCs are available.
+notify pgrst, 'reload schema';
