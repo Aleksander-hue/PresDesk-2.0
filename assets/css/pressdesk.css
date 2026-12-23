@@ -109,7 +109,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     backdrop-filter: blur(18px);
   }
   .pd-sidebar-brand { display: none; }
-  .pd-nav-links { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+  .pd-nav-links { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
   #nav .tab { flex-direction: column; justify-content: center; gap: 4px; min-height: 52px; padding: 7px 2px; font-size: 11px; }
   #appMain.pd-main { width: 100%; margin-left: 0; min-height: 100vh; padding: 18px 16px calc(92px + env(safe-area-inset-bottom, 0px)); }
   #appHeader.pd-topbar { margin-bottom: 24px; padding-bottom: 14px; }
@@ -158,4 +158,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   #appMain .pd-link-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   #appMain .pd-link-grid > div { min-height:160px; }
   #appMain .pd-schedule-table { margin-inline:-2px; padding-inline:12px; }
+}
+
+
+/* Event center: shared calendar and list */
+#appMain .pd-calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:1px; background:var(--pd-border); }
+#appMain .pd-calendar-head > div { background:var(--pd-surface-raised); color:var(--pd-muted); text-align:center; font-size:11px; font-weight:700; padding:10px 4px; }
+#appMain .pd-calendar-cell { min-width:0; min-height:124px; padding:9px; background:var(--pd-surface); }
+#appMain .pd-calendar-cell.is-empty { background:var(--pd-surface-raised); opacity:.55; }
+#appMain .pd-calendar-cell.is-today { background:color-mix(in srgb,var(--pd-accent) 7%,var(--pd-surface)); }
+#appMain .pd-event-card { transition:border-color .15s ease,background-color .15s ease; }
+#appMain .pd-event-card:hover { background:var(--pd-surface-raised); }
+@media (max-width:767px) {
+  #appMain .pd-calendar-cell { min-height:76px; padding:5px 3px; }
+  #appMain .pd-calendar-head > div { padding:8px 2px; font-size:10px; }
+  #appMain .pd-calendar-cell .pd-event-card { padding:4px 3px; border-radius:6px; }
+  #appMain .pd-calendar-cell .pd-event-card span { font-size:9px; }
 }

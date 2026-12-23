@@ -13,7 +13,7 @@ tailwind.config = { theme: { extend: { colors: { bg:'var(--pd-bg)', panel:'var(-
 </script>
 <link rel="stylesheet" href="assets/css/pressdesk.css">
 <script src="assets/js/theme.js" defer></script>
-<style>input,select,textarea{font-size:16px!important}@media(max-width:767px){.pd-nav-links{grid-template-columns:repeat(6,minmax(0,1fr))}#nav .tab{font-size:10px}}</style>
+<style>input,select,textarea{font-size:16px!important}@media(max-width:767px){.pd-nav-links{grid-template-columns:repeat(7,minmax(0,1fr))}#nav .tab{font-size:10px}}</style>
 </head>
 <body class="text-ink min-h-screen">
 
@@ -55,6 +55,7 @@ tailwind.config = { theme: { extend: { colors: { bg:'var(--pd-bg)', panel:'var(-
 <div class="pd-sidebar-brand"><span class="pd-sidebar-mark">P</span><span>PRESSDESK</span></div>
 <div class="pd-nav-links">
 <button data-tab="overview" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navOverview">Przegląd</button>
+<button data-tab="events" class="tab py-2.5 flex flex-col items-center gap-1 text-xs">Centrum</button>
 <button data-tab="card" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navCard">Legitymacja</button>
 <button data-tab="acc" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navAcc">Akredytacje</button>
 <button data-tab="fix" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navFix">Terminarz</button>
@@ -75,6 +76,7 @@ tailwind.config = { theme: { extend: { colors: { bg:'var(--pd-bg)', panel:'var(-
 </div>
 </div>
 <section id="v-overview" class="hidden"></section>
+<section id="v-events" class="hidden"></section>
 <section id="v-card" class="hidden"></section>
 <section id="v-acc" class="hidden"></section>
 <section id="v-fix" class="hidden"></section>
@@ -324,11 +326,31 @@ if(table==='workspace_fixtures'||table==='workspace_links')body.created_by=curre
 var up=await supabase.from(table).upsert(body,{onConflict:scopeColumn+',record_key'});
 if(up.error)throw up.error;
 }
-var stale=rows.filter(function(row){return !wanted[row.record_key];}).map(function(row){return row.id;});
+var staleRows=rows.filter(function(row){return !wanted[row.record_key];}),protectedCount=0;
+if(table==='workspace_fixtures'&&staleRows.length){
+var candidateCount=staleRows.length;
+var protectedResult=await supabase.rpc('get_workspace_event_fixture_keys_in_use',{
+_workspace_id:scopeId,
+_fixture_keys:staleRows.map(function(row){return row.record_key;})
+});
+if(protectedResult.error){
+if(protectedResult.error.code==='PGRST202'){
+// During deployment the new RPC may not yet be in the API schema cache.
+// Preserve stale events rather than risk deleting their editorial data.
+protectedCount=staleRows.length;staleRows=[];
+}else throw protectedResult.error;
+}else{
+var protectedKeys=protectedResult.data||[];
+staleRows=staleRows.filter(function(row){return protectedKeys.indexOf(row.record_key)<0;});
+protectedCount=candidateCount-staleRows.length;
+}
+}
+var stale=staleRows.map(function(row){return row.id;});
 if(stale.length){
 var del=await supabase.from(table).delete().in('id',stale);
 if(del.error)throw del.error;
 }
+if(protectedCount)toast('Zachowano '+protectedCount+' wydarzenie(a) z powiązanymi danymi redakcyjnymi.',7000);
 }
 async function persistCloud(snapshot){
 if(!currentUser)throw new Error('Brak aktywnej sesji.');
@@ -469,7 +491,7 @@ navigator.clipboard.writeText(text).then(function(){toast(t('copied'));},fallbac
 
 function showTab(t){
 tab=t;
-['overview','card','acc','fix','links','team'].forEach(function(k){$('v-'+k).classList.toggle('hidden',k!==t);});
+['overview','events','card','acc','fix','links','team'].forEach(function(k){$('v-'+k).classList.toggle('hidden',k!==t);});
 document.querySelectorAll('.tab').forEach(function(b){
 var on=b.dataset.tab===t;
 b.classList.toggle('text-accent',on);b.classList.toggle('text-mute',!on);
@@ -480,6 +502,7 @@ document.querySelectorAll('.tab').forEach(function(b){b.addEventListener('click'
 
 function render(){
 if(tab==='overview')renderOverview();
+else if(tab==='events')renderEventCenter();
 else if(tab==='card')renderCard();
 else if(tab==='acc')renderAcc();
 else if(tab==='fix')renderFix();
@@ -683,6 +706,7 @@ var TEAMS=[
 {id:'cracovia-ih',name:'Cracovia',sport:'hockey'}];
 var ICONS={football:'⚽',basketball:'🏀',volleyball:'🏐',hockey:'🏒'};
 var fixFilter='all',impEvents=[],impTeam='stal-fb';
+var eventCenterView='calendar',eventCenterMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),selectedEventId=null,eventDetailsData=null,eventDetailsLoading=false,eventDetailsError='';
 function teamById(id){return TEAMS.find(function(x){return x.id===id;});}
 function teamLabel(x){return x.name+' ('+t('sp_'+x.sport)+')';}
 function teamIcon(id){var x=teamById(id);return x?'<span class="mr-1.5" title="'+esc(teamLabel(x))+'">'+ICONS[x.sport]+'</span>':'';}
@@ -777,7 +801,7 @@ field(t('lblLeague'),'<input name="league" value="'+esc(v.league)+'" placeholder
 field(t('lblSide'),sel('side',[{v:'',l:'—'},{v:'home',l:t('sideHome')},{v:'away',l:t('sideAway')}],v.isHome===true?'home':(v.isHome===false?'away':'')))+
 '<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">'+t('cancel')+'</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">'+t('save')+'</button></div></form>');
 };
-window.saveFix=function(e,id){
+window.saveFix=async function(e,id){
 e.preventDefault();if(!canEditWorkspace()){toast('Brak uprawnień do edycji terminarza.');return;}var f=new FormData(e.target);
 var title=nz(f.get('title')),date=nz(f.get('date')),time=nz(f.get('time')).slice(0,5);
 if(!title){toast(t('errTitle'));return;}
@@ -787,8 +811,19 @@ var teamId=nz(f.get('teamId')),tm=teamById(teamId),side=f.get('side');
 var m=id?S.fixtures.find(function(x){return x.id===id;}):null;
 if(id&&!m){toast(t('errNotFound'));return;}
 var data={title:title,date:date,time:time,when:date+(time?'T'+time:''),venue:nz(f.get('venue')),league:nz(f.get('league')),teamId:teamId,team:tm?tm.name:(m&&!m.teamId?m.team||'':''),sport:tm?tm.sport:(m&&!m.teamId?m.sport||'':''),isHome:side==='home'?true:(side==='away'?false:null)};
-if(m)Object.assign(m,data);else S.fixtures.push(buildFix(data));
-save();closeModal();renderFix();toast(t('savedFix'));
+var newFixtureKey='';
+if(m)Object.assign(m,data);else{var createdFixture=buildFix(data);S.fixtures.push(createdFixture);newFixtureKey=createdFixture.id;}
+var saveQueued=save();closeModal();renderFix();
+if(!saveQueued||!ready||!cloudOk){toast('Wydarzenie zapisano lokalnie. Synchronizacja nastąpi po odzyskaniu połączenia.',5000);return;}
+var persisted=await flushSave();
+if(!persisted){toast('Wydarzenie zapisano lokalnie. Synchronizacja wymaga ponowienia.',5000);return;}
+if(newFixtureKey&&activeWorkspace&&cloudOk){
+try{
+var initialized=await supabase.rpc('initialize_workspace_event_checklist',{_workspace_id:activeWorkspace.id,_fixture_key:newFixtureKey});
+if(initialized.error)throw initialized.error;
+toast('Dodano wydarzenie i standardową checklistę.');
+}catch(err){toast('Wydarzenie zapisano, ale nie udało się utworzyć checklisty: '+errText(err),9000);}
+}else toast(t('savedFix'));
 };
 window.delFix=function(id){if(!canEditWorkspace()){toast('Brak uprawnień do edycji terminarza.');return;}if(!confirm(t('delFixQ')))return;S.fixtures=S.fixtures.filter(function(x){return x.id!==id;});save();renderFix();};
 window.applyFor=function(id){
@@ -797,6 +832,257 @@ var notes=[];if(m.venue)notes.push(t('noteVenue')+m.venue);if(m.time)notes.push(
 showTab('acc');openAcc(null,{title:m.title,date:m.date,league:m.league,notes:notes.join('\n'),status:'pending',fixtureId:m.id});
 };
 
+function eventDateKey(value){
+return /^\d{4}-\d{2}-\d{2}$/.test(nz(value))?nz(value):'';
+}
+function eventMonthLabel(date){
+return date.toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
+}
+function eventDateLabel(value){
+var key=eventDateKey(value);if(!key)return 'Termin nieustalony';
+var p=key.split('-').map(Number);
+return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+function eventCard(m,compact){
+var id=esc(m.id),meta=[m.time,m.venue,m.league].filter(Boolean).join(' · ');
+return '<button type="button" data-event-id="'+id+'" onclick="openEventDetails(this.dataset.eventId)" class="pd-event-card w-full text-left rounded-xl border border-line bg-panel p-2.5 hover:border-accent/60 min-w-0">'+
+'<span class="block text-xs font-semibold truncate">'+fixIcon(m)+esc(m.title||'Wydarzenie')+'</span>'+
+(compact?'':'<span class="block text-[11px] text-mute mt-1 break-words">'+esc(meta||'Szczegóły wydarzenia')+'</span>')+'</button>';
+}
+function renderEventCenter(){
+var host=$('v-events');if(!host)return;
+if(selectedEventId){
+var selected=S.fixtures.find(function(x){return x.id===selectedEventId;});
+if(selected){renderEventDetails(selected);return;}
+selectedEventId=null;
+}
+var events=S.fixtures.slice().sort(function(a,b){return (a.when||'9999').localeCompare(b.when||'9999');});
+var month=eventCenterMonth,year=month.getFullYear(),monthIndex=month.getMonth();
+var first=new Date(year,monthIndex,1),offset=(first.getDay()+6)%7;
+var days=new Date(year,monthIndex+1,0).getDate();
+var today=new Date(),todayKey=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+var byDate={};
+events.forEach(function(m){var key=eventDateKey(m.date);if(key){(byDate[key]||(byDate[key]=[])).push(m);}});
+var controls='<div class="flex flex-wrap items-center justify-between gap-3 mb-4">'+
+'<div class="flex items-center gap-2"><button type="button" onclick="changeEventMonth(-1)" class="'+BTN_GHOST+'">‹</button><button type="button" onclick="changeEventMonth(1)" class="'+BTN_GHOST+'">›</button><h2 class="font-semibold capitalize ml-1">'+esc(eventMonthLabel(month))+'</h2><button type="button" onclick="goToEventToday()" class="'+BTN_GHOST+' text-xs">Dzisiaj</button></div>'+
+'<div class="inline-flex rounded-xl border border-line bg-panel p-1"><button type="button" onclick="setEventCenterView(\'calendar\')" class="'+(eventCenterView==='calendar'?'bg-panel2 text-accent':'text-mute')+' rounded-lg px-3 py-2 text-sm">Kalendarz</button><button type="button" onclick="setEventCenterView(\'list\')" class="'+(eventCenterView==='list'?'bg-panel2 text-accent':'text-mute')+' rounded-lg px-3 py-2 text-sm">Lista</button></div></div>';
+var body='';
+if(eventCenterView==='calendar'){
+var names=['Pon','Wt','Śr','Czw','Pt','Sob','Niedz'];
+var cells='';
+for(var i=0;i<offset;i++)cells+='<div class="pd-calendar-cell is-empty"></div>';
+for(var d=1;d<=days;d++){
+var key=year+'-'+String(monthIndex+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),items=byDate[key]||[];
+cells+='<div class="pd-calendar-cell '+(key===todayKey?'is-today':'')+'"><div class="flex items-center justify-between mb-2"><span class="text-xs font-semibold '+(key===todayKey?'text-accent':'text-mute')+'">'+d+'</span><span class="text-[10px] text-mute">'+(items.length||'')+'</span></div><div class="space-y-1">'+items.slice(0,3).map(function(m){return eventCard(m,true);}).join('')+(items.length>3?'<span class="block text-[10px] text-mute">+'+(items.length-3)+' więcej</span>':'')+'</div></div>';
+}
+var total=offset+days;for(var j=total;j<Math.ceil(total/7)*7;j++)cells+='<div class="pd-calendar-cell is-empty"></div>';
+body='<div class="pd-calendar-wrap bg-panel border border-line rounded-2xl overflow-hidden"><div class="pd-calendar-grid pd-calendar-head">'+names.map(function(n){return '<div>'+n+'</div>';}).join('')+'</div><div class="pd-calendar-grid">'+cells+'</div></div>';
+}else{
+var monthEvents=events.filter(function(m){return eventDateKey(m.date).slice(0,7)===year+'-'+String(monthIndex+1).padStart(2,'0');});
+body=monthEvents.length?'<div class="space-y-2">'+monthEvents.map(function(m){return '<div class="bg-panel border border-line rounded-2xl p-3 flex items-center gap-3"><div class="w-14 shrink-0 rounded-xl bg-panel2 p-2 text-center"><div class="text-xs text-mute">'+esc((m.date||'').slice(8,10)+'.'+(m.date||'').slice(5,7))+'</div><div class="text-xs font-semibold">'+esc(m.time||'—')+'</div></div><div class="min-w-0 flex-1">'+eventCard(m,false)+'</div><span class="text-mute">›</span></div>';}).join('')+'</div>':'<div class="rounded-2xl border border-dashed border-line p-10 text-center text-sm text-mute">Brak wydarzeń w tym miesiącu.</div>';
+}
+host.innerHTML=heading('Centrum wydarzeń','Wspólny kalendarz i lista wydarzeń redakcji.')+controls+body+
+'<p class="text-xs text-mute mt-4">Dane wydarzeń pochodzą z istniejącego terminarza. Szczegóły zespołu, checklisty, zadań, akredytacji i raportów zostaną podłączone po wdrożeniu bezpiecznej warstwy danych.</p>';
+}
+window.setEventCenterView=function(view){if(view!=='calendar'&&view!=='list')return;eventCenterView=view;renderEventCenter();};
+window.changeEventMonth=function(delta){eventCenterMonth=new Date(eventCenterMonth.getFullYear(),eventCenterMonth.getMonth()+delta,1);renderEventCenter();};
+window.goToEventToday=function(){var n=new Date();eventCenterMonth=new Date(n.getFullYear(),n.getMonth(),1);renderEventCenter();};
+async function loadEventDetails(id){
+eventDetailsLoading=true;eventDetailsError='';eventDetailsData=null;renderEventCenter();
+try{
+if(!activeWorkspace||!activeWorkspace.id)throw new Error('Brak aktywnego workspace.');
+var wid=activeWorkspace.id;
+var results=await Promise.all([
+supabase.from('workspace_event_assignments').select('id,user_id,event_role,notes').eq('workspace_id',wid).eq('fixture_key',id).order('created_at'),
+supabase.from('workspace_event_checklist_items').select('id,title,is_completed,completed_by,sort_order').eq('workspace_id',wid).eq('fixture_key',id).order('sort_order'),
+supabase.from('workspace_event_tasks').select('id,title,description,assigned_to,due_at,priority,status').eq('workspace_id',wid).eq('fixture_key',id).order('due_at',{ascending:true,nullsFirst:false}),
+supabase.from('workspace_event_reports').select('id,summary,execution_status,team_summary,notes').eq('workspace_id',wid).eq('fixture_key',id).maybeSingle(),
+supabase.from('workspace_event_accreditation_shares').select('id,user_id,status,shared_at').eq('workspace_id',wid).eq('fixture_key',id).order('shared_at'),
+supabase.rpc('get_workspace_event_member_directory',{_workspace_id:wid})
+]);
+results.forEach(function(r){if(r.error)throw r.error;});
+var report=results[3].data||null,pubs=[];
+if(report){
+var pr=await supabase.from('workspace_event_report_publications').select('id,title,url,publication_type').eq('workspace_id',wid).eq('report_id',report.id).order('created_at');
+if(pr.error)throw pr.error;pubs=pr.data||[];
+}
+if(selectedEventId!==id)return;
+eventDetailsData={assignments:results[0].data||[],checklist:results[1].data||[],tasks:results[2].data||[],report:report,publications:pubs,shares:results[4].data||[],members:results[5].data||[]};
+}catch(err){
+if(selectedEventId===id)eventDetailsError=errText(err)||'Nie udało się pobrać szczegółów wydarzenia.';
+}finally{
+if(selectedEventId===id){eventDetailsLoading=false;renderEventCenter();}
+}
+}
+function eventMemberName(id){
+var members=eventDetailsData&&eventDetailsData.members||[];
+var member=members.find(function(x){return x.member_user_id===id;});
+return member?member.display_name:'Członek redakcji';
+}
+function eventStatusLabel(status){
+return ({pending:'Oczekuje',accepted:'Zaakceptowana',rejected:'Odrzucona',todo:'Do zrobienia',in_progress:'W trakcie',done:'Zakończone',completed:'Zrealizowane',partially_completed:'Częściowo zrealizowane',cancelled:'Anulowane'})[status]||status||'—';
+}
+function eventMemberOptions(selected){
+var members=eventDetailsData&&eventDetailsData.members||[];
+return members.map(function(m){return '<option value="'+esc(m.member_user_id)+'" '+(m.member_user_id===selected?'selected':'')+'>'+esc(m.display_name)+'</option>';}).join('');
+}
+function renderEventDetails(m){
+var host=$('v-events'),eventTitle=esc(m.title||'Wydarzenie');
+var header='<div class="mb-5"><button type="button" onclick="closeEventDetails()" class="text-sm text-accent mb-4">← Wróć do kalendarza</button><div class="pd-panel-kicker">CENTRUM WYDARZEŃ / SZCZEGÓŁY</div><h1 class="text-3xl font-semibold">'+eventTitle+'</h1><p class="text-sm text-mute mt-2">'+esc([m.league,m.venue].filter(Boolean).join(' · '))+'</p></div>';
+if(eventDetailsLoading){host.innerHTML=header+'<div class="rounded-2xl border border-line bg-panel p-8 text-center text-sm text-mute">Ładowanie szczegółów wydarzenia…</div>';return;}
+if(eventDetailsError){host.innerHTML=header+'<div class="rounded-2xl border border-line bg-panel p-6"><p class="text-sm text-red-400">'+esc(eventDetailsError)+'</p><button type="button" onclick="loadEventDetails(selectedEventId)" class="'+BTN_GHOST+' mt-3">Spróbuj ponownie</button></div>';return;}
+var d=eventDetailsData||{assignments:[],checklist:[],tasks:[],report:null,publications:[],shares:[],members:[]};
+var canManage=canEditWorkspace();
+function panel(title,body){return '<section class="bg-panel border border-line rounded-2xl p-4 min-w-0"><h2 class="font-semibold mb-3">'+title+'</h2>'+body+'</section>';}
+var info='<dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">'+
+'<div><dt class="text-xs text-mute">Termin</dt><dd class="font-medium mt-1">'+esc(eventDateLabel(m.date))+' '+esc(m.time||'')+'</dd></div>'+
+'<div><dt class="text-xs text-mute">Obiekt</dt><dd class="font-medium mt-1">'+esc(m.venue||'Nie podano')+'</dd></div>'+
+'<div><dt class="text-xs text-mute">Rozgrywki</dt><dd class="font-medium mt-1">'+esc(m.league||'Nie podano')+'</dd></div>'+
+'<div><dt class="text-xs text-mute">Dyscyplina / zespół</dt><dd class="font-medium mt-1">'+esc([m.sport,m.team].filter(Boolean).join(' · ')||'Nie podano')+'</dd></div></dl>';
+var roleNames={photographer:'Fotografowie',commentator:'Komentatorzy',editor:'Redaktorzy'};
+var teamHtml=['photographer','commentator','editor'].map(function(role){
+var items=d.assignments.filter(function(a){return a.event_role===role;});
+return '<div class="mb-3 last:mb-0"><div class="text-xs font-semibold text-mute mb-1">'+roleNames[role]+'</div>'+
+(items.length?items.map(function(a){return '<div class="flex items-center justify-between gap-2 py-1.5 border-b border-line last:border-0"><div class="min-w-0"><div class="text-sm">'+esc(eventMemberName(a.user_id))+'</div>'+(a.notes?'<div class="text-xs text-mute">'+esc(a.notes)+'</div>':'')+'</div>'+(canManage?'<button type="button" onclick="editEventAssignment(\''+esc(a.id)+'\')" class="text-xs text-accent">Edytuj</button><button type="button" onclick="deleteEventAssignment(\''+esc(a.id)+'\')" class="text-xs text-red-400">Usuń</button>':'')+'</div>';}).join(''):'<p class="text-sm text-mute">Brak przydzielonych osób.</p>')+'</div>';
+}).join('');
+if(canManage)teamHtml+='<form onsubmit="createEventAssignment(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3 pt-3 border-t border-line"><select name="user_id" required class="'+INPUT+'"><option value="">Wybierz osobę</option>'+eventMemberOptions('')+'</select><select name="event_role" class="'+INPUT+'"><option value="photographer">Fotograf</option><option value="commentator">Komentator</option><option value="editor">Redaktor</option></select><input name="notes" maxlength="1000" placeholder="Uwagi (opcjonalnie)" class="'+INPUT+'"><button type="submit" class="'+BTN_PRIMARY+' sm:col-span-3">Dodaj do zespołu</button></form>';
+var doneCount=d.checklist.filter(function(x){return x.is_completed;}).length;
+var progress=d.checklist.length?Math.round(doneCount/d.checklist.length*100):0;
+var checklistHtml='<div class="flex items-center justify-between text-xs text-mute mb-2"><span>'+doneCount+' / '+d.checklist.length+' wykonanych</span><strong>'+progress+'%</strong></div><div class="h-2 rounded-full bg-panel2 overflow-hidden mb-3"><div class="h-full bg-accent" style="width:'+progress+'%"></div></div>'+
+(d.checklist.length?d.checklist.map(function(item){return '<div class="flex items-center gap-2 py-2 border-b border-line last:border-0"><input type="checkbox" '+(item.is_completed?'checked':'')+' onchange="toggleEventChecklistItem(\''+esc(item.id)+'\',this.checked)"><span class="text-sm flex-1 '+(item.is_completed?'line-through text-mute':'')+'">'+esc(item.title)+'</span>'+(canManage?'<button type="button" onclick="editEventChecklistItem(\''+esc(item.id)+'\')" class="text-xs text-accent">Edytuj</button><button type="button" onclick="deleteEventChecklistItem(\''+esc(item.id)+'\')" class="text-xs text-red-400">Usuń</button>':'')+'</div>';}).join(''):'<p class="text-sm text-mute">Brak punktów checklisty.</p>');
+if(canManage)checklistHtml+='<form onsubmit="createEventChecklistItem(event)" class="flex gap-2 mt-3 pt-3 border-t border-line"><input name="title" required maxlength="240" placeholder="Nowy punkt checklisty" class="'+INPUT+' flex-1"><button type="submit" class="'+BTN_GHOST+'">Dodaj</button></form>';
+if(canManage&&!d.checklist.length)checklistHtml+='<button type="button" onclick="initializeEventChecklist()" class="'+BTN_GHOST+' mt-3">Utwórz standardową checklistę</button>';
+var tasksHtml=d.tasks.length?d.tasks.map(function(task){
+var canChange=canEditWorkspace()||(currentUser&&task.assigned_to===currentUser.id);
+var due=task.due_at?new Date(task.due_at).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'}):'Bez terminu';
+return '<div class="py-3 border-b border-line last:border-0"><div class="font-medium text-sm">'+esc(task.title)+'</div>'+(task.description?'<p class="text-xs text-mute mt-1">'+esc(task.description)+'</p>':'')+
+'<div class="text-xs text-mute mt-1">'+esc(task.assigned_to?eventMemberName(task.assigned_to):'Nieprzypisane')+' · '+esc(due)+' · Priorytet: '+esc(task.priority)+'</div>'+
+'<select class="'+INPUT+' mt-2 max-w-[180px] text-xs" '+(canChange?'':'disabled')+' onchange="setEventTaskStatus(\''+esc(task.id)+'\',this.value)">'+
+['todo','in_progress','done'].map(function(status){return '<option value="'+status+'" '+(task.status===status?'selected':'')+'>'+eventStatusLabel(status)+'</option>';}).join('')+'</select>'+(canManage?'<div class="flex gap-3 mt-2"><button type="button" onclick="editEventTask(\''+esc(task.id)+'\')" class="text-xs text-accent">Edytuj</button><button type="button" onclick="deleteEventTask(\''+esc(task.id)+'\')" class="text-xs text-red-400">Usuń</button></div>':'')+'</div>';
+}).join(''):'<p class="text-sm text-mute">Brak zadań dla tego wydarzenia.</p>';
+if(canManage)tasksHtml+='<form onsubmit="createEventTask(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 pt-3 border-t border-line"><input name="title" required maxlength="240" placeholder="Tytuł zadania" class="'+INPUT+' sm:col-span-2"><textarea name="description" rows="2" maxlength="5000" placeholder="Opis" class="'+INPUT+' sm:col-span-2"></textarea><select name="assigned_to" class="'+INPUT+'"><option value="">Bez przypisania</option>'+eventMemberOptions('')+'</select><input name="due_at" type="datetime-local" class="'+INPUT+'"><select name="priority" class="'+INPUT+'"><option value="normal">Normalny</option><option value="low">Niski</option><option value="high">Wysoki</option></select><button type="submit" class="'+BTN_PRIMARY+'">Dodaj zadanie</button></form>';
+var report=d.report;
+var reportHtml=report?'<div class="space-y-3"><div><div class="text-xs text-mute">Status realizacji</div><div class="font-medium text-sm mt-1">'+esc(eventStatusLabel(report.execution_status))+'</div></div>'+
+'<div><div class="text-xs text-mute">Podsumowanie</div><p class="text-sm mt-1 whitespace-pre-wrap">'+esc(report.summary||'Nie dodano podsumowania.')+'</p></div>'+
+'<div><div class="text-xs text-mute">Zespół</div><p class="text-sm mt-1 whitespace-pre-wrap">'+esc(report.team_summary||'—')+'</p></div>'+
+'<div><div class="text-xs text-mute">Uwagi i problemy</div><p class="text-sm mt-1 whitespace-pre-wrap">'+esc(report.notes||'—')+'</p></div></div>':'<p class="text-sm text-mute">Raport nie został jeszcze przygotowany.</p>';
+if(canManage)reportHtml+='<form onsubmit="saveEventReport(event)" class="space-y-2 mt-4 pt-3 border-t border-line"><select name="execution_status" class="'+INPUT+'"><option value="pending" '+(report&&report.execution_status==='pending'?'selected':'')+'>Oczekuje</option><option value="completed" '+(report&&report.execution_status==='completed'?'selected':'')+'>Zrealizowane</option><option value="partially_completed" '+(report&&report.execution_status==='partially_completed'?'selected':'')+'>Częściowo zrealizowane</option><option value="cancelled" '+(report&&report.execution_status==='cancelled'?'selected':'')+'>Anulowane</option></select><textarea name="summary" rows="3" maxlength="10000" placeholder="Podsumowanie" class="'+INPUT+'">'+esc(report&&report.summary||'')+'</textarea><textarea name="team_summary" rows="2" maxlength="5000" placeholder="Podsumowanie zespołu" class="'+INPUT+'">'+esc(report&&report.team_summary||'')+'</textarea><textarea name="notes" rows="2" maxlength="10000" placeholder="Uwagi i problemy" class="'+INPUT+'">'+esc(report&&report.notes||'')+'</textarea><button type="submit" class="'+BTN_PRIMARY+'">'+(report?'Zapisz raport':'Utwórz raport')+'</button></form>';
+var publicationsHtml=d.publications.length?'<div class="space-y-2">'+d.publications.map(function(pub){return '<div class="flex items-center justify-between gap-2"><a class="text-sm text-accent underline break-all" href="'+esc(pub.url)+'" target="_blank" rel="noopener noreferrer">'+esc(pub.title)+'</a>'+(canManage?'<button type="button" onclick="deleteEventPublication(\''+esc(pub.id)+'\')" class="text-xs text-red-400">Usuń</button>':'')+'</div>';}).join('')+'</div>':'<p class="text-sm text-mute">Brak dodanych publikacji.</p>';
+if(canManage&&report)publicationsHtml+='<form onsubmit="addEventPublication(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3 pt-3 border-t border-line"><input name="title" required maxlength="240" placeholder="Tytuł publikacji" class="'+INPUT+'"><input name="url" required type="url" placeholder="https://..." class="'+INPUT+'"><select name="publication_type" class="'+INPUT+'"><option value="article">Artykuł</option><option value="social">Social media</option><option value="other">Inne</option></select><button type="submit" class="'+BTN_GHOST+' sm:col-span-3">Dodaj publikację</button></form>';
+var sharesHtml=d.shares.length?'<div class="space-y-2">'+d.shares.map(function(share){return '<div class="flex items-center justify-between gap-2 py-1"><div class="text-sm">'+esc(eventMemberName(share.user_id))+'</div><span class="text-xs rounded-lg bg-panel2 px-2 py-1">'+esc(eventStatusLabel(share.status))+'</span></div>';}).join('')+'</div>':'<p class="text-sm text-mute">Nikt nie udostępnił jeszcze statusu akredytacji.</p>';
+var ownShare=d.shares.find(function(x){return currentUser&&x.user_id===currentUser.id;});
+if(ownShare){
+sharesHtml+='<div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-line"><label class="text-xs text-mute">Twój status</label><select class="'+INPUT+' w-auto" onchange="updateOwnAccreditationShare(this.value)"><option value="pending" '+(ownShare.status==='pending'?'selected':'')+'>Oczekuje</option><option value="accepted" '+(ownShare.status==='accepted'?'selected':'')+'>Zaakceptowana</option><option value="rejected" '+(ownShare.status==='rejected'?'selected':'')+'>Odrzucona</option></select><button type="button" onclick="removeOwnAccreditationShare()" class="text-xs text-red-400">Wycofaj udostępnienie</button></div>';
+}else{
+sharesHtml+='<form onsubmit="shareAccreditationStatus(event)" class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-line"><span class="text-xs text-mute">Udostępnij redakcji swój status:</span><select name="status" class="'+INPUT+' w-auto"><option value="pending">Oczekuje</option><option value="accepted">Zaakceptowana</option><option value="rejected">Odrzucona</option></select><button type="submit" class="'+BTN_GHOST+'">Udostępnij status</button></form>';
+}
+host.innerHTML=header+'<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">'+
+panel('Informacje',info)+panel('Zespół redakcyjny',teamHtml)+panel('Przygotowanie · checklista',checklistHtml)+panel('Zadania',tasksHtml)+panel('Akredytacje · udostępnione statusy',sharesHtml)+panel('Raport po wydarzeniu',reportHtml+'<div class="mt-4 pt-3 border-t border-line"><h3 class="text-sm font-semibold mb-2">Publikacje</h3>'+publicationsHtml+'</div>')+
+'</div>';
+}
+window.openEventDetails=function(id){selectedEventId=id;eventDetailsData=null;eventDetailsLoading=true;loadEventDetails(id);window.scrollTo(0,0);};
+window.closeEventDetails=function(){selectedEventId=null;eventDetailsData=null;eventDetailsLoading=false;eventDetailsError='';renderEventCenter();};
+window.toggleEventChecklistItem=async function(id,checked){
+try{var r=await supabase.from('workspace_event_checklist_items').update({is_completed:!!checked}).eq('id',id).select('id').maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('Nie udało się zmienić punktu checklisty.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);await loadEventDetails(selectedEventId);}
+};
+window.setEventTaskStatus=async function(id,status){
+try{var r=await supabase.from('workspace_event_tasks').update({status:status}).eq('id',id).select('id').maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('Możesz zmieniać status tylko własnego zadania.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);await loadEventDetails(selectedEventId);}
+};
+window.initializeEventChecklist=async function(){
+if(!canEditWorkspace()||!activeWorkspace||!selectedEventId)return;
+try{var r=await supabase.rpc('initialize_workspace_event_checklist',{_workspace_id:activeWorkspace.id,_fixture_key:selectedEventId});if(r.error)throw r.error;toast('Utworzono standardową checklistę.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.createEventAssignment=async function(e){
+e.preventDefault();if(!canEditWorkspace())return toast('Brak uprawnień.');
+var f=new FormData(e.target);
+try{var r=await supabase.from('workspace_event_assignments').insert({workspace_id:activeWorkspace.id,fixture_key:selectedEventId,user_id:nz(f.get('user_id')),event_role:nz(f.get('event_role')),notes:nz(f.get('notes'))||null});if(r.error)throw r.error;toast('Dodano osobę do zespołu.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.editEventAssignment=async function(id){
+if(!canEditWorkspace())return;var a=eventDetailsData.assignments.find(function(x){return x.id===id;});if(!a)return;
+var role=prompt('Rola: photographer, commentator lub editor',a.event_role);if(role===null)return;
+role=nz(role);if(['photographer','commentator','editor'].indexOf(role)<0)return toast('Nieprawidłowa rola.');
+var notes=prompt('Uwagi do przydziału:',a.notes||'');if(notes===null)return;
+try{var r=await supabase.from('workspace_event_assignments').update({event_role:role,notes:nz(notes)||null}).eq('id',id);if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.deleteEventAssignment=async function(id){
+if(!canEditWorkspace()||!confirm('Usunąć tę osobę z zespołu wydarzenia?'))return;
+try{var r=await supabase.from('workspace_event_assignments').delete().eq('id',id);if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.createEventChecklistItem=async function(e){
+e.preventDefault();if(!canEditWorkspace())return toast('Brak uprawnień.');
+var title=nz(new FormData(e.target).get('title')),items=eventDetailsData.checklist,order=items.reduce(function(max,x){return Math.max(max,Number(x.sort_order)||0);},0)+1;
+if(!title)return;
+try{var r=await supabase.from('workspace_event_checklist_items').insert({workspace_id:activeWorkspace.id,fixture_key:selectedEventId,title:title,sort_order:order});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.editEventChecklistItem=async function(id){
+if(!canEditWorkspace())return;var item=eventDetailsData.checklist.find(function(x){return x.id===id;});if(!item)return;
+var title=prompt('Treść punktu checklisty:',item.title);if(title===null)return;title=nz(title);if(!title)return toast('Treść nie może być pusta.');
+try{var r=await supabase.rpc('update_workspace_event_checklist_item',{_item_id:id,_title:title,_sort_order:item.sort_order});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.deleteEventChecklistItem=async function(id){
+if(!canEditWorkspace()||!confirm('Usunąć punkt checklisty?'))return;
+try{var r=await supabase.from('workspace_event_checklist_items').delete().eq('id',id);if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.createEventTask=async function(e){
+e.preventDefault();if(!canEditWorkspace())return toast('Brak uprawnień.');
+var f=new FormData(e.target),due=nz(f.get('due_at'));
+try{var r=await supabase.from('workspace_event_tasks').insert({workspace_id:activeWorkspace.id,fixture_key:selectedEventId,title:nz(f.get('title')),description:nz(f.get('description'))||null,assigned_to:nz(f.get('assigned_to'))||null,due_at:due?new Date(due).toISOString():null,priority:nz(f.get('priority'))||'normal',status:'todo'});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.editEventTask=function(id){
+if(!canEditWorkspace())return;var task=eventDetailsData.tasks.find(function(x){return x.id===id;});if(!task)return;
+var members=[{v:'',l:'Bez przypisania'}].concat((eventDetailsData.members||[]).map(function(m){return {v:m.member_user_id,l:m.display_name};}));
+var due=task.due_at?new Date(new Date(task.due_at).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'';
+openModal(modalHead('Edytuj zadanie')+'<form onsubmit="saveEventTask(event,\''+esc(id)+'\')" class="space-y-3">'+
+field('Tytuł','<input name="title" required maxlength="240" value="'+esc(task.title)+'" class="'+INPUT+'">')+
+field('Opis','<textarea name="description" rows="3" maxlength="5000" class="'+INPUT+'">'+esc(task.description||'')+'</textarea>')+
+field('Osoba odpowiedzialna',sel('assigned_to',members,task.assigned_to||''))+
+field('Termin','<input name="due_at" type="datetime-local" value="'+esc(due)+'" class="'+INPUT+'">')+
+field('Priorytet',sel('priority',[{v:'low',l:'Niski'},{v:'normal',l:'Normalny'},{v:'high',l:'Wysoki'}],task.priority))+
+field('Status',sel('status',[{v:'todo',l:'Do zrobienia'},{v:'in_progress',l:'W trakcie'},{v:'done',l:'Zakończone'}],task.status))+
+'<div class="flex gap-2 pt-2"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+' flex-1">Anuluj</button><button type="submit" class="'+BTN_PRIMARY+' flex-1">Zapisz zmiany</button></div></form>');
+};
+window.saveEventTask=async function(e,id){
+e.preventDefault();if(!canEditWorkspace())return;
+var f=new FormData(e.target),due=nz(f.get('due_at'));
+try{var r=await supabase.rpc('update_workspace_event_task',{_task_id:id,_title:nz(f.get('title')),_description:nz(f.get('description'))||null,_assigned_to:nz(f.get('assigned_to'))||null,_due_at:due?new Date(due).toISOString():null,_priority:nz(f.get('priority')),_status:nz(f.get('status'))});if(r.error)throw r.error;closeModal();await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.deleteEventTask=async function(id){
+if(!canEditWorkspace()||!confirm('Usunąć zadanie?'))return;
+try{var r=await supabase.from('workspace_event_tasks').delete().eq('id',id);if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.saveEventReport=async function(e){
+e.preventDefault();if(!canEditWorkspace())return toast('Brak uprawnień.');
+var f=new FormData(e.target),values={summary:nz(f.get('summary'))||null,execution_status:nz(f.get('execution_status')),team_summary:nz(f.get('team_summary'))||null,notes:nz(f.get('notes'))||null};
+try{
+var r=eventDetailsData.report
+?await supabase.from('workspace_event_reports').update(values).eq('id',eventDetailsData.report.id)
+:await supabase.from('workspace_event_reports').insert(Object.assign({workspace_id:activeWorkspace.id,fixture_key:selectedEventId},values));
+if(r.error)throw r.error;toast('Zapisano raport.');await loadEventDetails(selectedEventId);
+}catch(err){toast(errText(err),9000);}
+};
+window.addEventPublication=async function(e){
+e.preventDefault();if(!canEditWorkspace()||!eventDetailsData.report)return toast('Najpierw zapisz raport.');
+var f=new FormData(e.target),url=nz(f.get('url'));
+if(!/^https?:\/\//i.test(url))return toast('Link musi zaczynać się od http:// lub https://.');
+try{var r=await supabase.from('workspace_event_report_publications').insert({workspace_id:activeWorkspace.id,report_id:eventDetailsData.report.id,title:nz(f.get('title')),url:url,publication_type:nz(f.get('publication_type'))||'other'});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.deleteEventPublication=async function(id){
+if(!canEditWorkspace()||!confirm('Usunąć publikację z raportu?'))return;
+try{var r=await supabase.from('workspace_event_report_publications').delete().eq('id',id);if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.shareAccreditationStatus=async function(e){
+e.preventDefault();if(!currentUser||!activeWorkspace)return;
+var status=nz(new FormData(e.target).get('status'));
+try{var r=await supabase.from('workspace_event_accreditation_shares').insert({workspace_id:activeWorkspace.id,fixture_key:selectedEventId,user_id:currentUser.id,status:status});if(r.error)throw r.error;toast('Udostępniono status akredytacji.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.updateOwnAccreditationShare=async function(status){
+var own=eventDetailsData.shares.find(function(x){return currentUser&&x.user_id===currentUser.id;});if(!own)return;
+try{var r=await supabase.from('workspace_event_accreditation_shares').update({status:status}).eq('id',own.id).select('id').maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('Nie udało się zmienić udostępnionego statusu.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.removeOwnAccreditationShare=async function(){
+var own=eventDetailsData.shares.find(function(x){return currentUser&&x.user_id===currentUser.id;});if(!own||!confirm('Wycofać udostępnienie statusu akredytacji?'))return;
+try{var r=await supabase.from('workspace_event_accreditation_shares').delete().eq('id',own.id);if(r.error)throw r.error;toast('Wycofano udostępnienie statusu.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
 function renderLinks(){
 var tiles=S.links.map(function(l){
 var has=!!l.url,host='';

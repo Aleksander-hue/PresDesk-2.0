@@ -34,7 +34,19 @@ test('loads the login screen and local editorial assets', async ({ page }) => {
   await expect(page.locator('#authEmail')).toBeVisible();
   await expect(page.locator('#authPassword')).toBeVisible();
   await expect.poll(() => page.locator('link[href="assets/css/pressdesk.css"]').evaluate(element => Boolean(element.sheet))).toBe(true);
-  await expect(page.locator('#nav [data-tab]')).toHaveCount(6);
+  await expect(page.locator('#nav [data-tab]')).toHaveCount(7);
+  await expect(page.locator('#nav [data-tab="events"]')).toHaveText('Centrum');
+  await expect(page.locator('#v-events')).toHaveCount(1);
+});
+
+test('keeps every navigation tab connected to a matching view', async ({ page }) => {
+  const tabs = await page.locator('#nav [data-tab]').evaluateAll(elements =>
+    elements.map(element => element.dataset.tab)
+  );
+  expect(tabs).toEqual(['overview', 'events', 'card', 'acc', 'fix', 'links', 'team']);
+  for (const tab of tabs) {
+    await expect(page.locator('#v-' + tab)).toHaveCount(1);
+  }
 });
 
 test('switches between light and dark themes and persists the choice', async ({ page }) => {
