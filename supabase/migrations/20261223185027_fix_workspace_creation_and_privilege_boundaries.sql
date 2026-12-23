@@ -1,3 +1,4 @@
+
 grant insert on public.workspaces to authenticated;
 revoke update on public.workspaces from authenticated;
 grant update(name, updated_at) on public.workspaces to authenticated;
