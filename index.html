@@ -204,6 +204,7 @@ function normLink(l){
 if(!l||typeof l!=='object')return null;
 var o=Object.assign({},l);
 o.url=nz(l.url)||nz(l.href)||nz(l.link);
+if(o.url){try{var parsedUrl=new URL(o.url);if(parsedUrl.protocol!=='http:'&&parsedUrl.protocol!=='https:')o.url='';}catch(e){o.url='';}}
 o.name=nz(l.name)||nz(l.title)||nz(l.label)||o.url||'Link';
 ['title','label','href','link'].forEach(function(k){delete o[k];});
 if(o.id==='l_accreditto'||o.id==='l_accred')o.builtin=true;
@@ -278,14 +279,14 @@ applyStatic();
 var errBox=$('authError'),vis=!errBox.classList.contains('hidden'),txt=errBox.textContent;
 setAuthMode(authMode);
 if(vis){errBox.textContent=txt;errBox.classList.remove('hidden');}
-if(currentUser)$('headerEditorial').textContent=activeWorkspace?activeWorkspace.name:editorialFromMeta(currentUser.user_metadata||{});
+if(currentUser)if(activeWorkspace)renderWorkspaceHeader();else $('headerEditorial').textContent=editorialFromMeta(currentUser.user_metadata||{});
 if(ready)render();
 };
 document.querySelectorAll('.langBtn').forEach(function(b){b.addEventListener('click',function(){setLang(b.getAttribute('data-lang'));});});
 
 
 var cloudOk=false,dirty=false,saveTimer=null,inflight=Promise.resolve(),entering=false;
-var activeWorkspace=null,activeRole=null,profileRow=null;
+var activeWorkspace=null,activeRole=null,profileRow=null,availableWorkspaces=[];
 function errText(err){
 if(!err)return '';
 return [err.code?'['+err.code+']':'',err.message,err.details,err.hint].filter(Boolean).join(' | ')||String(err);
@@ -393,6 +394,7 @@ var workspaceIds=memberRows.map(function(m){return m.workspace_id;});
 var ws=await supabase.from('workspaces').select('id,name').in('id',workspaceIds);
 if(ws.error)throw ws.error;
 var workspaces=ws.data||[];
+availableWorkspaces=workspaces;
 var savedId=localStorage.getItem('pressdesk.activeWorkspace.'+pid);
 var chosen=workspaces.find(function(w){return w.id===savedId;})||workspaces[0];
 if(!chosen)throw new Error('Nie znaleziono workspace przypisanego do konta.');
@@ -785,7 +787,7 @@ window.saveLink=function(e,id){
 e.preventDefault();var f=new FormData(e.target),name=nz(f.get('name')),url=nz(f.get('url'));
 if(!name){toast(t('errName'));return;}
 if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
-if(url){try{new URL(url);}catch(err){toast(t('errUrl'));return;}}
+if(url){try{var parsed=new URL(url);if(parsed.protocol!=='http:'&&parsed.protocol!=='https:')throw new Error('protocol');}catch(err){toast(t('errUrl'));return;}}
 if(id){var l=S.links.find(function(x){return x.id===id;});if(!l){toast(t('errNotFound'));return;}l.name=name;l.url=url;}
 else S.links.push({id:uniqueId('l_',S.links),name:name,url:url});
 save();closeModal();renderLinks();
@@ -868,11 +870,27 @@ ready=false;cloudOk=false;dirty=false;activeWorkspace=null;activeRole=null;profi
 try{S=await loadFromSupabase();cloudOk=true;}
 catch(err){reportErr('loadCloudFail',err);S=loadLocal();}
 ready=true;
-$('headerEditorial').textContent=activeWorkspace?activeWorkspace.name:editorialFromMeta(user.user_metadata||{});
+if(activeWorkspace)renderWorkspaceHeader();else $('headerEditorial').textContent=editorialFromMeta(user.user_metadata||{});
 if(activeWorkspace&&['owner','admin','editor'].indexOf(activeRole)<0)toast('Workspace w trybie tylko do odczytu.',5000);
 showTab('card');
 }
 
+window.switchWorkspace=async function(id){
+if(!id||!availableWorkspaces.some(function(w){return w.id===id;}))return;
+if(dirty){var ok=await flushSave();if(!ok)return;}
+localStorage.setItem('pressdesk.activeWorkspace.'+currentUser.id,id);
+ready=false;cloudOk=false;
+try{
+S=await loadFromSupabase();cloudOk=true;ready=true;
+$('headerEditorial').textContent=activeWorkspace.name;
+showTab(tab);
+}catch(err){ready=true;cloudOk=false;reportErr('loadCloudFail',err);}
+};
+function renderWorkspaceHeader(){
+if(!activeWorkspace)return;
+if(availableWorkspaces.length<2){$('headerEditorial').textContent=activeWorkspace.name;return;}
+$('headerEditorial').innerHTML='<select aria-label="Aktywny workspace" onchange="switchWorkspace(this.value)" class="bg-transparent border border-line rounded-lg px-2 py-1 text-sm max-w-[190px]">'+availableWorkspaces.map(function(w){return '<option value="'+esc(w.id)+'"'+(w.id===activeWorkspace.id?' selected':'')+'>'+esc(w.name)+'</option>';}).join('')+'</select>';
+}
 window.logout=async function(){
 try{await flushSave();}catch(e){}
 ready=false;cloudOk=false;await supabase.auth.signOut();currentUser=null;
