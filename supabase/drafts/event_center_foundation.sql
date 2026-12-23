@@ -13,11 +13,15 @@ create table public.workspace_event_assignments (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces(id) on delete restrict,
   fixture_key text not null,
-  user_id uuid not null references auth.users(id) on delete restrict,
+  user_id uuid not null,
   event_role text not null check (event_role in ('photographer', 'commentator', 'editor')),
   notes text check (notes is null or char_length(notes) <= 1000),
-  created_by uuid not null default auth.uid() references auth.users(id) on delete restrict,
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
+  constraint workspace_event_assignments_member_fkey
+    foreign key (workspace_id, user_id)
+    references public.workspace_members(workspace_id, user_id)
+    on update restrict on delete cascade,
   constraint workspace_event_assignments_fixture_fkey
     foreign key (workspace_id, fixture_key)
     references public.workspace_fixtures(workspace_id, record_key)
@@ -64,7 +68,7 @@ create table public.workspace_event_checklist_items (
     unique (workspace_id, fixture_key, source_template_id),
   constraint workspace_event_checklist_items_completion_consistent
     check (
-      (is_completed and completed_by is not null and completed_at is not null)
+      (is_completed and completed_at is not null)
       or
       (not is_completed and completed_by is null and completed_at is null)
     )
@@ -145,10 +149,14 @@ create table public.workspace_event_accreditation_shares (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces(id) on delete restrict,
   fixture_key text not null,
-  user_id uuid not null references auth.users(id) on delete restrict,
+  user_id uuid not null,
   status text not null check (status in ('pending', 'submitted', 'approved', 'rejected', 'cancelled')),
   shared_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint workspace_event_accreditation_shares_member_fkey
+    foreign key (workspace_id, user_id)
+    references public.workspace_members(workspace_id, user_id)
+    on update restrict on delete cascade,
   constraint workspace_event_accreditation_shares_fixture_fkey
     foreign key (workspace_id, fixture_key)
     references public.workspace_fixtures(workspace_id, record_key)
