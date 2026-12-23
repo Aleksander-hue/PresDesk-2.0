@@ -289,6 +289,7 @@ document.querySelectorAll('.langBtn').forEach(function(b){b.addEventListener('cl
 
 var cloudOk=false,dirty=false,saveTimer=null,inflight=Promise.resolve(),entering=false;
 var activeWorkspace=null,activeRole=null,profileRow=null,availableWorkspaces=[];
+var accreditationHistory=[],accreditationDocuments=[];
 function errText(err){
 if(!err)return '';
 return [err.code?'['+err.code+']':'',err.message,err.details,err.hint].filter(Boolean).join(' | ')||String(err);
@@ -425,6 +426,12 @@ activeWorkspace=chosen;
 activeRole=(memberRows.find(function(m){return m.workspace_id===chosen.id;})||{}).role||'viewer';
 var acc=await supabase.from('user_accreditations').select('payload').eq('user_id',pid);
 if(acc.error)throw acc.error;
+var historyResult=await supabase.from('user_accreditation_status_history').select('record_key,status,changed_at,changed_by').eq('user_id',pid).order('changed_at',{ascending:false});
+if(historyResult.error)throw historyResult.error;
+var documentsResult=await supabase.from('user_accreditation_documents').select('id,record_key,storage_path,file_name,mime_type,size_bytes,created_at').eq('user_id',pid).order('created_at',{ascending:false});
+if(documentsResult.error)throw documentsResult.error;
+accreditationHistory=historyResult.data||[];
+accreditationDocuments=documentsResult.data||[];
 var fixtures=await supabase.from('workspace_fixtures').select('payload').eq('workspace_id',chosen.id);
 if(fixtures.error)throw fixtures.error;
 var links=await supabase.from('workspace_links').select('payload').eq('workspace_id',chosen.id);
@@ -626,24 +633,39 @@ return '<button onclick="setFilter(\''+f[0]+'\')" class="shrink-0 rounded-full p
 var cards=list.length?list.map(accCard).join(''):'<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">'+(S.accreds.length?t('accNoneFilter'):t('accNone'))+'</div>';
 $('v-acc').innerHTML=heading(t('accTitle'),t('accSub'),'<button onclick="openAcc()" class="'+BTN_PRIMARY+'">'+t('addAcc')+'</button>')+chips+'<div class="space-y-3">'+cards+'</div>';
 }
+function accreditationStatusLabel(status){return STATUS[status]?STATUS[status].label:status;}
+function formatAccreditationTime(value){var d=new Date(value);return isNaN(d.getTime())?'':d.toLocaleString('pl-PL',{dateStyle:'medium',timeStyle:'short'});}
+function formatFileSize(value){var n=Number(value)||0;return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';}
+function accreditationExtrasMarkup(a){
+var history=accreditationHistory.filter(function(x){return x.record_key===a.id;});
+var docs=accreditationDocuments.filter(function(x){return x.record_key===a.id;});
+var historyHtml=history.length?'<details class="mt-3 border-t border-line pt-3"><summary class="cursor-pointer text-sm text-mute">Historia statusów ('+history.length+')</summary><ol class="mt-2 space-y-2">'+history.map(function(x){return '<li class="flex items-start justify-between gap-3 text-xs"><span class="font-medium">'+esc(accreditationStatusLabel(x.status))+'</span><time class="text-mute text-right">'+esc(formatAccreditationTime(x.changed_at))+'</time></li>';}).join('')+'</ol></details>':'<p class="mt-3 text-xs text-mute">Historia statusów pojawi się po zapisaniu akredytacji.</p>';
+var docsHtml=docs.length?'<div class="mt-2 space-y-2">'+docs.map(function(doc){return '<div class="flex items-center justify-between gap-2 rounded-xl border border-line bg-panel2 px-3 py-2"><button class="min-w-0 text-left" onclick="openAccreditationDocument(\\''+esc(doc.id)+'\\')"><span class="block truncate text-sm text-accent">'+esc(doc.file_name)+'</span><span class="text-xs text-mute">'+esc(formatFileSize(doc.size_bytes))+' · '+esc(formatAccreditationTime(doc.created_at))+'</span></button><button class="shrink-0 text-xs text-red-300" onclick="deleteAccreditationDocument(\\''+esc(doc.id)+'\\')">Usuń</button></div>';}).join('')+'</div>':'<p class="mt-2 text-xs text-mute">Brak załączonych dokumentów.</p>';
+return '<div class="mt-3 border-t border-line pt-3"><div class="flex items-center justify-between gap-2"><h4 class="text-sm font-medium">Dokumenty</h4><button type="button" class="text-xs text-accent" onclick="chooseAccreditationDocument(\\''+esc(a.id)+'\\')">+ Dodaj plik</button></div><p class="mt-1 text-xs text-mute">PDF, JPG, PNG lub WEBP · maks. 10 MB · widoczne tylko dla Ciebie.</p>'+docsHtml+historyHtml+'</div>';
+}
 function accCard(a){
 var st=STATUS[a.status]||STATUS.pending;
 var meta=[a.league,sysLabel(a.system)].filter(Boolean).map(esc).join(' • ');
 var quick=Object.keys(STATUS).map(function(k){
 var on=a.status===k;
-return '<button onclick="setStatus(\''+a.id+'\',\''+k+'\')" class="flex-1 rounded-lg py-2 text-xs font-medium '+(on?STATUS[k].on:'bg-panel2 text-mute border border-line')+'">'+STATUS[k].label+'</button>';
+return '<button onclick="setStatus(\\''+a.id+'\\',\\''+k+'\\')" class="flex-1 rounded-lg py-2 text-xs font-medium '+(on?STATUS[k].on:'bg-panel2 text-mute border border-line')+'">'+STATUS[k].label+'</button>';
 }).join('');
 return '<article class="bg-panel border border-line rounded-2xl overflow-hidden flex"><div class="w-1.5 '+st.bar+'"></div><div class="flex-1 p-4 min-w-0">'+
 '<div class="flex items-start justify-between gap-3"><h3 class="font-semibold leading-snug break-words">'+esc(a.title)+'</h3><span class="shrink-0 text-xs border rounded-full px-2.5 py-1 '+st.badge+'">'+st.label+'</span></div>'+
 '<p class="text-sm text-mute mt-1">'+fmtDate(a.date)+(meta?' • '+meta:'')+'</p>'+
 (a.notes?'<p class="text-sm mt-2 whitespace-pre-line break-words text-ink/90">'+esc(a.notes)+'</p>':'')+
 '<div class="flex gap-1.5 mt-3">'+quick+'</div>'+
-'<div class="flex gap-4 mt-3 text-sm"><button onclick="openAcc(\''+a.id+'\')" class="text-accent">'+t('edit')+'</button><button onclick="delAcc(\''+a.id+'\')" class="text-red-300">'+t('remove')+'</button></div>'+
-'</div></article>';
+'<div class="flex gap-4 mt-3 text-sm"><button onclick="openAcc(\\''+a.id+'\\')" class="text-accent">'+t('edit')+'</button><button onclick="delAcc(\\''+a.id+'\\')" class="text-red-300">'+t('remove')+'</button></div>'+
+accreditationExtrasMarkup(a)+'</div></article>';
 }
 window.setFilter=function(f){filter=f;renderAcc();};
-window.setStatus=function(id,s){var a=S.accreds.find(function(x){return x.id===id;});if(!a)return;a.status=s;save();renderAcc();};
-window.delAcc=function(id){if(!confirm(t('delAccQ')))return;S.accreds=S.accreds.filter(function(x){return x.id!==id;});save();renderAcc();};
+window.setStatus=function(id,s){var a=S.accreds.find(function(x){return x.id===id;});if(!a||!STATUS[s])return;a.status=s;save();renderAcc();flushSave().then(async function(ok){if(ok){await refreshAccreditationExtras();renderAcc();}}).catch(function(e){reportErr('saveCloudFail',e);});};
+async function refreshAccreditationExtras(){if(!currentUser)return;var pid=currentUser.id;var h=await supabase.from('user_accreditation_status_history').select('record_key,status,changed_at,changed_by').eq('user_id',pid).order('changed_at',{ascending:false});if(h.error)throw h.error;var d=await supabase.from('user_accreditation_documents').select('id,record_key,storage_path,file_name,mime_type,size_bytes,created_at').eq('user_id',pid).order('created_at',{ascending:false});if(d.error)throw d.error;accreditationHistory=h.data||[];accreditationDocuments=d.data||[];}
+window.chooseAccreditationDocument=function(recordKey){if(!currentUser||!S.accreds.some(function(a){return a.id===recordKey;}))return;var input=document.createElement('input');input.type='file';input.accept='application/pdf,image/jpeg,image/png,image/webp';input.onchange=function(){if(input.files&&input.files[0])uploadAccreditationDocument(recordKey,input.files[0]);};input.click();};
+window.uploadAccreditationDocument=async function(recordKey,file){if(!file)return;if(!currentUser||!S.accreds.some(function(a){return a.id===recordKey;}))return;var allowed=['application/pdf','image/jpeg','image/png','image/webp'];if(allowed.indexOf(file.type)<0){toast('Nieobsługiwany format. Wybierz PDF, JPG, PNG lub WEBP.');return;}if(file.size<1||file.size>10485760){toast('Plik musi mieć maksymalnie 10 MB.');return;}var safeName=String(file.name||'dokument').replace(/[\/\\]/g,'_').replace(/[^\p{L}\p{N}._ -]/gu,'_').slice(0,180)||'dokument';var path=currentUser.id+'/'+recordKey+'/'+uid('doc_');try{var upload=await supabase.storage.from('pressdesk-accreditations').upload(path,file,{contentType:file.type,upsert:false});if(upload.error)throw upload.error;var inserted=await supabase.from('user_accreditation_documents').insert({user_id:currentUser.id,record_key:recordKey,storage_path:path,file_name:safeName,mime_type:file.type,size_bytes:file.size}).select('id,record_key,storage_path,file_name,mime_type,size_bytes,created_at').single();if(inserted.error){await supabase.storage.from('pressdesk-accreditations').remove([path]);throw inserted.error;}accreditationDocuments.unshift(inserted.data);renderAcc();toast('Dokument został bezpiecznie dodany.');}catch(e){reportErr('saveCloudFail',e);}};
+window.openAccreditationDocument=async function(id){var doc=accreditationDocuments.find(function(x){return x.id===id;});if(!doc)return;try{var signed=await supabase.storage.from('pressdesk-accreditations').createSignedUrl(doc.storage_path,300);if(signed.error)throw signed.error;if(!signed.data||!signed.data.signedUrl)throw new Error('Nie udało się utworzyć linku.');window.open(signed.data.signedUrl,'_blank','noopener');}catch(e){reportErr('loadCloudFail',e);}};
+window.deleteAccreditationDocument=async function(id){var doc=accreditationDocuments.find(function(x){return x.id===id;});if(!doc||!confirm('Usunąć ten dokument?'))return;try{var removed=await supabase.storage.from('pressdesk-accreditations').remove([doc.storage_path]);if(removed.error)throw removed.error;var deleted=await supabase.from('user_accreditation_documents').delete().eq('id',id).eq('user_id',currentUser.id);if(deleted.error)throw deleted.error;accreditationDocuments=accreditationDocuments.filter(function(x){return x.id!==id;});renderAcc();toast('Dokument został usunięty.');}catch(e){reportErr('saveCloudFail',e);}};
+window.delAcc=async function(id){if(!confirm(t('delAccQ')))return;var docs=accreditationDocuments.filter(function(x){return x.record_key===id;});if(docs.length){var removed=await supabase.storage.from('pressdesk-accreditations').remove(docs.map(function(x){return x.storage_path;}));if(removed.error){reportErr('saveCloudFail',removed.error);return;}}S.accreds=S.accreds.filter(function(x){return x.id!==id;});save();renderAcc();flushSave().then(refreshAccreditationExtras).catch(function(e){reportErr('saveCloudFail',e);});};
 window.openAcc=function(id,pre){
 var a=id?S.accreds.find(function(x){return x.id===id;}):null;
 var v=a||pre||{};
@@ -665,7 +687,7 @@ if(!data.title){toast(t('errTitle'));return;}
 if(!/^\d{4}-\d{2}-\d{2}$/.test(data.date)){toast(t('errDate'));return;}
 if(id){var a=S.accreds.find(function(x){return x.id===id;});if(!a){toast(t('errNotFound'));return;}Object.assign(a,data);}
 else{data.id=uniqueId('a_',S.accreds);S.accreds.push(data);}
-save();closeModal();if(tab!=='acc')showTab('acc');else renderAcc();toast(t('savedAcc'));
+save();closeModal();if(tab!=='acc')showTab('acc');else renderAcc();flushSave().then(async function(ok){if(ok){await refreshAccreditationExtras();renderAcc();}}).catch(function(e){reportErr('saveCloudFail',e);});toast(t('savedAcc'));
 };
 
 function p2(n){return (n<10?'0':'')+n;}
@@ -1192,7 +1214,7 @@ $('authGate').classList.add('hidden');
 $('nav').classList.remove('hidden');
 $('appMain').classList.remove('hidden');
 $('headerEditorial').textContent=editorialFromMeta(user.user_metadata||{});
-ready=false;cloudOk=false;dirty=false;activeWorkspace=null;activeRole=null;profileRow=null;
+ready=false;cloudOk=false;dirty=false;activeWorkspace=null;activeRole=null;profileRow=null;accreditationHistory=[];accreditationDocuments=[];
 try{S=await loadFromSupabase();cloudOk=true;}
 catch(err){reportErr('loadCloudFail',err);S=loadLocal();}
 ready=true;
