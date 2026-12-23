@@ -9,6 +9,10 @@ on:
       - 'supabase/tests/event_center_foundation_test.sql'
       - '.github/workflows/validate-event-center-sql.yml'
 
+concurrency:
+  group: event-center-database-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
