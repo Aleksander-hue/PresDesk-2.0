@@ -178,7 +178,7 @@ Przy tworzeniu wydarzenia aplikacja pobiera aktywne pozycje szablonu i kopiuje j
 
 ## Roboczy SQL i ochrona danych
 
-Pełny szkic SQL znajduje się w `supabase/drafts/event_center_foundation.sql`. To celowo nie jest plik migracji — Supabase GitHub Integration nie może go automatycznie wykonać. Ostateczny plik migracji musi zostać utworzony przez `supabase migration new event_center_foundation`, a następnie uzupełniony sprawdzonym SQL.
+Finalna migracja znajduje się w `supabase/migrations/20261223224248_event_center_foundation.sql`. Jej nazwa została wygenerowana poleceniem `supabase migration new event_center_foundation` w CI, a jej treść została przetestowana na lokalnym stosie Supabase przed zapisaniem do repozytorium.
 
 Wersja robocza doprecyzowuje kilka zabezpieczeń:
 - FK do `workspace_fixtures(workspace_id, record_key)` używa `ON DELETE RESTRICT`, nie `CASCADE`, aby przypadkowe usunięcie wydarzenia nie kasowało danych redakcyjnych.
@@ -192,12 +192,12 @@ Wersja robocza doprecyzowuje kilka zabezpieczeń:
 - [x] Schemat istniejących tabel i funkcji sprawdzony odczytowo.
 - [x] 66 wydarzeń; 0 pustych kluczy `record_key`; 0 duplikatów pary `(workspace_id, record_key)`.
 - [x] Unikalny indeks `workspace_fixtures_workspace_record_key_uidx` potwierdzony.
-- [x] Szkic SQL przygotowany poza katalogiem migracji.
-- [ ] Migracja wygenerowana przez Supabase CLI.
-- [ ] Testy pgTAP na lokalnej/preview bazie.
-- [ ] Testy RLS: anon, członek workspace, menedżer, użytkownik spoza workspace.
+- [x] Migracja wygenerowana przez Supabase CLI i zapisana w `supabase/migrations/`.
+- [x] 18 testów pgTAP zaliczonych na lokalnym Supabase/PostgreSQL 17.
+- [x] Testy RLS: anon, członek workspace, menedżer, użytkownik spoza workspace.
 - [ ] Integracja ochrony usuwania w `syncCollection()`.
-- [ ] Zastosowanie migracji na produkcji po pozytywnych testach i osobnej kontroli.
+- [ ] Podłączenie szczegółów wydarzenia do nowych tabel.
+- [ ] Zastosowanie migracji na produkcji po pełnej integracji i osobnej kontroli.
 
 
 ### Dodatkowe zasady cyklu życia użytkowników
@@ -209,4 +209,4 @@ Wersja robocza doprecyzowuje kilka zabezpieczeń:
 
 ### Testy SQL
 
-Plik `supabase/tests/event_center_foundation_test.sql` zawiera 18 asercji pgTAP obejmujących brak dostępu anon, odczyt członka i blokadę obcego workspace, status własnego zadania, ograniczenia kolumn checklisty/zadania, udostępnianie akredytacji, operacje menedżerskie oraz idempotencję checklisty. Workflow `.github/workflows/validate-event-center-sql.yml` generuje tymczasową migrację przez Supabase CLI i uruchamia lokalny stos Supabase wraz z testami. Testy muszą przejść przed przeniesieniem SQL do docelowej migracji.
+Plik `supabase/tests/event_center_foundation_test.sql` zawiera 18 asercji pgTAP obejmujących brak dostępu anon, odczyt członka i blokadę obcego workspace, status własnego zadania, ograniczenia kolumn checklisty/zadania, udostępnianie akredytacji, operacje menedżerskie oraz idempotencję checklisty. Workflow `.github/workflows/validate-event-center-sql.yml` uruchamia lokalny stos Supabase, stosuje zapisaną migrację i wykonuje testy pgTAP. Dwie historyczne zależności środowiska produkcyjnego (`public.rls_auto_enable()` i legacy `public.app_data`) są pomijane wyłącznie w kopiach plików na runnerze CI, ponieważ nie istnieją w czystej lokalnej bazie. Oryginalne migracje w repozytorium pozostają niezmienione.
