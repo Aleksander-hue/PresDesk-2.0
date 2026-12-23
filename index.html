@@ -204,6 +204,7 @@ function normLink(l){
 if(!l||typeof l!=='object')return null;
 var o=Object.assign({},l);
 o.url=nz(l.url)||nz(l.href)||nz(l.link);
+if(o.url){try{var parsedUrl=new URL(o.url);if(parsedUrl.protocol!=='http:'&&parsedUrl.protocol!=='https:')o.url='';}catch(e){o.url='';}}
 o.name=nz(l.name)||nz(l.title)||nz(l.label)||o.url||'Link';
 ['title','label','href','link'].forEach(function(k){delete o[k];});
 if(o.id==='l_accreditto'||o.id==='l_accred')o.builtin=true;
@@ -220,8 +221,10 @@ out.links=ensureIds(links.length?links:defaults().links,'l_');
 return out;
 }
 
+function localStorageKey(){return currentUser&&currentUser.id?KEY+'.user.'+currentUser.id:KEY+'.guest';}
+
 function loadLocal(){
-try{return normalizeData(JSON.parse(localStorage.getItem(KEY)));}
+try{return normalizeData(JSON.parse(localStorage.getItem(localStorageKey())));}
 catch(e){return defaults();}
 }
 
@@ -230,7 +233,7 @@ var LANG_KEY='presdesk_lang';
 var translations={
 pl:{title:"Press Hub – akredytacje",authSub:"Zaloguj się, aby przejść do panelu akredytacji.",authLogin:"Zaloguj się",authCreate:"Utwórz konto",authRegister:"Zarejestruj się",noAccount:"Nie masz konta?",haveAccount:"Masz już konto?",password:"Hasło",emailPh:"adres@email.pl",passPh:"Minimum 6 znaków",editorial:"Redakcja",otherFreelance:"Inna / Freelance",edPh:"Wpisz nazwę redakcji",edErr:"Wpisz nazwę redakcji.",authFail:"Nie udało się wykonać operacji.",accCreated:"Konto utworzone. Potwierdź adres e-mail, a następnie zaloguj się.",
 navCard:"Legitymacja",navAcc:"Akredytacje",navFix:"Terminarz",navLinks:"Linki",loggedAs:"Zalogowano jako",profile:"Profil",logout:"Wyloguj",close:"Zamknij",cardAlt:"Legitymacja prasowa",
-saveLocalFail:"Nie udało się zapisać lokalnej kopii",saveCloudFail:"Błąd zapisu w Supabase",loadCloudFail:"Błąd odczytu Supabase (tryb lokalny, bez synchronizacji)",
+saveLocalFail:"Nie udało się zapisać lokalnej kopii",saveCloudFail:"Błąd zapisu w Supabase",loadCloudFail:"Nie udało się wczytać danych z Supabase. Uruchomiono lokalną kopię danych.",
 stPending:"Oczekująca",stAccepted:"Przyjęta",stRejected:"Odrzucona",fAll:"Wszystkie",fAccepted:"Przyjęte",fPending:"Oczekujące",fRejected:"Odrzucone",sysOther:"Inne",
 noDate:"Bez daty",copied:"Skopiowano",fieldEmpty:"Pole jest puste",copyFail:"Nie udało się skopiować",
 cardTitle:"Legitymacja",cardSub:"Zawsze pod ręką przy bramce i w formularzach",addPhoto:"Dodaj zdjęcie legitymacji",changePhoto:"Zmień / wgraj zdjęcie",fullscreen:"Pełny ekran",remove:"Usuń",edit:"Edytuj",
@@ -242,7 +245,7 @@ linksTitle:"Linki",linksSub:"Panele logowania i strony prasowe klubów",addLink:
 impBtn:"Importuj terminarz (.ics)",impTitle:"Import terminarza",lblClub:"Moja drużyna",noTeam:"— brak —",impFile:"Plik .ics",impPaste:"Albo wklej tekst kalendarza .ics",impParse:"Wczytaj mecze",impNone:"Nie znaleziono żadnych meczów w tym kalendarzu.",impFound:"Znaleziono meczów: {n}",impDup:"Już w terminarzu",impAddBtn:"Dodaj do terminarza",impAdded:"Dodano meczów: {n}",impNothing:"Nie zaznaczono żadnych meczów",impAll:"Zaznacz / odznacz wszystkie",impHint:"Odznacz mecze wyjazdowe, których nie chcesz dodawać.",impReadFail:"Nie udało się odczytać pliku",sp_football:"piłka nożna",sp_basketball:"koszykówka",sp_volleyball:"siatkówka",sp_hockey:"hokej",errTitle:"Podaj nazwę wydarzenia",errDate:"Podaj datę",errName:"Podaj nazwę",errUrl:"Nieprawidłowy adres URL",errNotFound:"Nie znaleziono wpisu – odśwież aplikację",syncOffline:"Brak synchronizacji z Supabase – zmiany tylko lokalnie. Odśwież stronę.",syncNoRow:"zapis nie zwrócił wiersza (sprawdź uprawnienia RLS)",awayTag:"wyjazd",lblMatch:"Mecz",lblTime:"Godzina",lblSide:"Gospodarz / gość",sideHome:"U siebie",sideAway:"Wyjazd",profTitle:"Ustawienia profilu",lblCustomEd:"Własna nazwa redakcji",emailLbl:"Adres e-mail: ",profFail:"Nie udało się zapisać profilu",profSaved:"Zapisano profil"},
 en:{title:"Press Hub – accreditations",authSub:"Log in to open your accreditation dashboard.",authLogin:"Log in",authCreate:"Create account",authRegister:"Sign up",noAccount:"Don't have an account?",haveAccount:"Already have an account?",password:"Password",emailPh:"name@email.com",passPh:"At least 6 characters",editorial:"Outlet",otherFreelance:"Other / Freelance",edPh:"Enter outlet name",edErr:"Enter the outlet name.",authFail:"The operation failed.",accCreated:"Account created. Confirm your email address, then log in.",
 navCard:"Press card",navAcc:"Accreditations",navFix:"Schedule",navLinks:"Links",loggedAs:"Logged in as",profile:"Profile",logout:"Log out",close:"Close",cardAlt:"Press card",
-saveLocalFail:"Could not save the local copy",saveCloudFail:"Supabase save error",loadCloudFail:"Supabase read error (local mode, no sync)",
+saveLocalFail:"Could not save the local copy",saveCloudFail:"Supabase save error",loadCloudFail:"Local mode: cloud sync is disabled during the PressDesk migration.",
 stPending:"Pending",stAccepted:"Accepted",stRejected:"Rejected",fAll:"All",fAccepted:"Accepted",fPending:"Pending",fRejected:"Rejected",sysOther:"Other",
 noDate:"No date",copied:"Copied",fieldEmpty:"The field is empty",copyFail:"Could not copy",
 cardTitle:"Press card",cardSub:"Always at hand at the gate and in forms",addPhoto:"Add a photo of your press card",changePhoto:"Change / upload photo",fullscreen:"Full screen",remove:"Delete",edit:"Edit",
@@ -276,13 +279,14 @@ applyStatic();
 var errBox=$('authError'),vis=!errBox.classList.contains('hidden'),txt=errBox.textContent;
 setAuthMode(authMode);
 if(vis){errBox.textContent=txt;errBox.classList.remove('hidden');}
-if(currentUser)$('headerEditorial').textContent=editorialFromMeta(currentUser.user_metadata||{});
+if(currentUser)if(activeWorkspace)renderWorkspaceHeader();else $('headerEditorial').textContent=editorialFromMeta(currentUser.user_metadata||{});
 if(ready)render();
 };
 document.querySelectorAll('.langBtn').forEach(function(b){b.addEventListener('click',function(){setLang(b.getAttribute('data-lang'));});});
 
 
 var cloudOk=false,dirty=false,saveTimer=null,inflight=Promise.resolve(),entering=false;
+var activeWorkspace=null,activeRole=null,profileRow=null,availableWorkspaces=[];
 function errText(err){
 if(!err)return '';
 return [err.code?'['+err.code+']':'',err.message,err.details,err.hint].filter(Boolean).join(' | ')||String(err);
@@ -292,48 +296,130 @@ console.error(t(key),{code:err&&err.code,message:err&&err.message,details:err&&e
 toast(t(key)+': '+errText(err),10000);
 }
 function saveLocal(){
-try{localStorage.setItem(KEY,JSON.stringify(S));return true;}
+try{localStorage.setItem(localStorageKey(),JSON.stringify(S));return true;}
 catch(e){
-try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{card:Object.assign({},S.card,{img:''})})));}catch(e2){}
+try{localStorage.setItem(localStorageKey(),JSON.stringify(Object.assign({},S,{card:Object.assign({},S.card,{img:''})})));}catch(e2){}
 return false;
 }
 }
+function canEditWorkspace(){return !activeWorkspace||['owner','admin','editor'].indexOf(activeRole)>=0;}
 function save(){
 saveLocal();
 if(!ready)return true;
+if(!cloudOk){toast(t('syncOffline'),4500);return false;}
 dirty=true;clearTimeout(saveTimer);
-saveTimer=setTimeout(function(){flushSave();},500);
+saveTimer=setTimeout(function(){flushSave();},650);
 return true;
 }
-function flushSave(){
+async function syncCollection(table,scopeColumn,scopeId,items){
+var existing=await supabase.from(table).select('id,record_key').eq(scopeColumn,scopeId);
+if(existing.error)throw existing.error;
+var rows=existing.data||[],wanted={};
+for(var i=0;i<items.length;i++){
+var item=items[i],key=nz(item&&item.id);
+if(!key)throw new Error('Każdy rekord musi mieć stabilne id ('+table+').');
+wanted[key]=true;
+var body={};body[scopeColumn]=scopeId;body.payload=item;
+if(table==='workspace_fixtures'||table==='workspace_links')body.created_by=currentUser.id;
+var up=await supabase.from(table).upsert(body,{onConflict:scopeColumn+',record_key'});
+if(up.error)throw up.error;
+}
+var stale=rows.filter(function(row){return !wanted[row.record_key];}).map(function(row){return row.id;});
+if(stale.length){
+var del=await supabase.from(table).delete().in('id',stale);
+if(del.error)throw del.error;
+}
+}
+async function persistCloud(snapshot){
+if(!currentUser)throw new Error('Brak aktywnej sesji.');
+var card=snapshot.card||{};
+var imagePath=profileRow&&profileRow.card_image_path||null;
+if(card.img&&/^data:image\//i.test(card.img)){
+var response=await fetch(card.img);
+var blob=await response.blob();
+imagePath=currentUser.id+'/press-card.jpg';
+var upload=await supabase.storage.from('pressdesk-private').upload(imagePath,blob,{contentType:'image/jpeg',upsert:true});
+if(upload.error)throw upload.error;
+var uploadedUrl=await supabase.storage.from('pressdesk-private').createSignedUrl(imagePath,3600);
+if(!uploadedUrl.error&&uploadedUrl.data&&S.card.img===card.img)S.card.img=uploadedUrl.data.signedUrl;
+}else if(!card.img&&imagePath){
+var remove=await supabase.storage.from('pressdesk-private').remove([imagePath]);
+if(remove.error)throw remove.error;
+imagePath=null;
+}
+var profile={id:currentUser.id,full_name:nz(card.name),editorial:nz(card.outlet),card_number:nz(card.number),card_image_path:imagePath};
+var pr=await supabase.from('profiles').upsert(profile,{onConflict:'id'}).select().single();
+if(pr.error)throw pr.error;
+profileRow=pr.data;
+await syncCollection('user_accreditations','user_id',currentUser.id,snapshot.accreds||[]);
+if(activeWorkspace&&activeRole&&['owner','admin','editor'].indexOf(activeRole)>=0){
+await syncCollection('workspace_fixtures','workspace_id',activeWorkspace.id,snapshot.fixtures||[]);
+await syncCollection('workspace_links','workspace_id',activeWorkspace.id,snapshot.links||[]);
+}
+}
+async function flushSave(){
 clearTimeout(saveTimer);
 if(!dirty)return inflight;
 inflight=inflight.then(async function(){
-if(!dirty)return true;
-if(!cloudOk){dirty=false;toast(t('syncOffline'),10000);return false;}
+while(dirty){
 dirty=false;
 var snapshot=JSON.parse(JSON.stringify(S));
-try{
-var res=await supabase.from('app_data').upsert({id:1,data:snapshot},{onConflict:'id'}).select('id');
-if(res.error)throw res.error;
-if(!res.data||!res.data.length)throw {message:t('syncNoRow')};
+try{await persistCloud(snapshot);}
+catch(err){dirty=true;reportErr('saveCloudFail',err);return false;}
+saveLocal();
+}
 return true;
-}catch(err){dirty=true;reportErr('saveCloudFail',err);return false;}
 });
 return inflight;
 }
-function saveNow(){saveLocal();if(!ready)return Promise.resolve(false);dirty=true;return flushSave();}
+function saveNow(){saveLocal();if(!ready)return Promise.resolve(false);if(!cloudOk)return Promise.resolve(false);dirty=true;return flushSave();}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&dirty&&cloudOk)flushSave();});
 window.addEventListener('pagehide',function(){if(dirty&&cloudOk)flushSave();});
 async function loadFromSupabase(){
-var res=await supabase.from('app_data').select('data').eq('id',1).maybeSingle();
-if(res.error)throw res.error;
-var d=res.data&&res.data.data;
-if(d&&typeof d==='object'&&Object.keys(d).length)return normalizeData(d);
-var local=loadLocal();
-var ins=await supabase.from('app_data').upsert({id:1,data:local},{onConflict:'id'}).select('id');
-if(ins.error)throw ins.error;
-return local;
+if(!currentUser)throw new Error('Brak aktywnego użytkownika.');
+var pid=currentUser.id;
+var p=await supabase.from('profiles').select('*').eq('id',pid).maybeSingle();
+if(p.error)throw p.error;
+profileRow=p.data||null;
+var memberships=await supabase.from('workspace_members').select('workspace_id,role').eq('user_id',pid);
+if(memberships.error)throw memberships.error;
+var memberRows=memberships.data||[];
+if(!memberRows.length){
+var meta=currentUser.user_metadata||{};
+var defaultName=meta.editorial==='Inna / Freelance'?(meta.editorial_custom||'Freelance'):(meta.editorial||'SektorZ');
+var created=await supabase.rpc('create_workspace',{_name:defaultName});
+if(created.error)throw created.error;
+memberRows=[{workspace_id:created.data,role:'owner'}];
+}
+var workspaceIds=memberRows.map(function(m){return m.workspace_id;});
+var ws=await supabase.from('workspaces').select('id,name').in('id',workspaceIds);
+if(ws.error)throw ws.error;
+var workspaces=ws.data||[];
+availableWorkspaces=workspaces;
+var savedId=localStorage.getItem('pressdesk.activeWorkspace.'+pid);
+var chosen=workspaces.find(function(w){return w.id===savedId;})||workspaces[0];
+if(!chosen)throw new Error('Nie znaleziono workspace przypisanego do konta.');
+activeWorkspace=chosen;
+activeRole=(memberRows.find(function(m){return m.workspace_id===chosen.id;})||{}).role||'viewer';
+var acc=await supabase.from('user_accreditations').select('payload').eq('user_id',pid);
+if(acc.error)throw acc.error;
+var fixtures=await supabase.from('workspace_fixtures').select('payload').eq('workspace_id',chosen.id);
+if(fixtures.error)throw fixtures.error;
+var links=await supabase.from('workspace_links').select('payload').eq('workspace_id',chosen.id);
+if(links.error)throw links.error;
+var image='';
+if(profileRow&&profileRow.card_image_path){
+var signed=await supabase.storage.from('pressdesk-private').createSignedUrl(profileRow.card_image_path,3600);
+if(!signed.error&&signed.data&&signed.data.signedUrl)image=signed.data.signedUrl;
+}
+var result=normalizeData({
+card:{name:profileRow&&profileRow.full_name||'',outlet:profileRow&&profileRow.editorial||'',number:profileRow&&profileRow.card_number||'',img:image},
+accreds:(acc.data||[]).map(function(x){return x.payload;}),
+fixtures:(fixtures.data||[]).map(function(x){return x.payload;}),
+links:(links.data||[]).map(function(x){return x.payload;})
+});
+localStorage.setItem('pressdesk.activeWorkspace.'+pid,chosen.id);
+return result;
 }
 
 function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
@@ -448,7 +534,7 @@ r.onload=function(){
 var im=new Image();
 im.onload=function(){
 S.card.img=compressImage(im);renderCard();
-saveNow().then(function(ok){if(ok)toast(t('photoSaved'));});
+saveNow().then(function(ok){if(ok)toast(t('photoSaved'));else if(cloudOk)toast(t('saveCloudFail'));});
 };
 im.onerror=function(){toast(t('imgFail'));};
 im.src=r.result;
@@ -616,6 +702,7 @@ var any=impEvents.some(function(e){return !e.dup&&!e.on;});
 impEvents.forEach(function(e){if(!e.dup)e.on=any;});renderImpPreview();
 };
 window.addImport=function(){
+if(!canEditWorkspace()){toast('Brak uprawnień do edycji terminarza.');return;}
 var sel2=document.querySelector('#modalBox [name=impTeam]');
 impTeam=sel2?sel2.value:impTeam;
 var pick=impEvents.filter(function(e){return e.on&&!e.dup;});
@@ -641,6 +728,7 @@ $('v-fix').innerHTML=heading(t('fixTitle'),t('fixSub'))+fixTools()+
 (list.length?'<div class="bg-panel border border-line rounded-2xl px-4 overflow-x-auto"><table class="w-full"><tbody>'+rows+'</tbody></table></div>':'<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">'+t('fixEmpty')+'</div>');
 }
 window.openFix=function(id){
+if(!canEditWorkspace()){toast('Workspace jest tylko do odczytu.');return;}
 var m=id?S.fixtures.find(function(x){return x.id===id;}):null;var v=m||{};
 openModal(modalHead(m?t('editFix'):t('newFix'))+
 '<form onsubmit="saveFix(event,\''+(m?m.id:'')+'\')" class="space-y-3.5">'+
@@ -653,7 +741,7 @@ field(t('lblSide'),sel('side',[{v:'',l:'—'},{v:'home',l:t('sideHome')},{v:'awa
 '<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">'+t('cancel')+'</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">'+t('save')+'</button></div></form>');
 };
 window.saveFix=function(e,id){
-e.preventDefault();var f=new FormData(e.target);
+e.preventDefault();if(!canEditWorkspace()){toast('Brak uprawnień do edycji terminarza.');return;}var f=new FormData(e.target);
 var title=nz(f.get('title')),date=nz(f.get('date')),time=nz(f.get('time')).slice(0,5);
 if(!title){toast(t('errTitle'));return;}
 if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast(t('errDate'));return;}
@@ -665,7 +753,7 @@ var data={title:title,date:date,time:time,when:date+(time?'T'+time:''),venue:nz(
 if(m)Object.assign(m,data);else S.fixtures.push(buildFix(data));
 save();closeModal();renderFix();toast(t('savedFix'));
 };
-window.delFix=function(id){if(!confirm(t('delFixQ')))return;S.fixtures=S.fixtures.filter(function(x){return x.id!==id;});save();renderFix();};
+window.delFix=function(id){if(!canEditWorkspace()){toast('Brak uprawnień do edycji terminarza.');return;}if(!confirm(t('delFixQ')))return;S.fixtures=S.fixtures.filter(function(x){return x.id!==id;});save();renderFix();};
 window.applyFor=function(id){
 var m=S.fixtures.find(function(x){return x.id===id;});if(!m)return;
 var notes=[];if(m.venue)notes.push(t('noteVenue')+m.venue);if(m.time)notes.push(t('noteStart')+m.time);
@@ -691,6 +779,7 @@ $('v-links').innerHTML=heading(t('linksTitle'),t('linksSub'),'<button onclick="o
 }
 window.$=$;
 window.openLink=function(id){
+if(!canEditWorkspace()){toast('Workspace jest tylko do odczytu.');return;}
 var l=id?S.links.find(function(x){return x.id===id;}):null;var v=l||{};
 openModal(modalHead(l?t('editLink'):t('newLink'))+
 '<form onsubmit="saveLink(event,\''+(l?l.id:'')+'\')" class="space-y-3.5">'+
@@ -699,15 +788,15 @@ field(t('lblUrl'),'<input name="url" type="text" inputmode="url" autocapitalize=
 '<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">'+t('cancel')+'</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">'+t('save')+'</button></div></form>');
 };
 window.saveLink=function(e,id){
-e.preventDefault();var f=new FormData(e.target),name=nz(f.get('name')),url=nz(f.get('url'));
+e.preventDefault();if(!canEditWorkspace()){toast('Brak uprawnień do edycji linków.');return;}var f=new FormData(e.target),name=nz(f.get('name')),url=nz(f.get('url'));
 if(!name){toast(t('errName'));return;}
 if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
-if(url){try{new URL(url);}catch(err){toast(t('errUrl'));return;}}
+if(url){try{var parsed=new URL(url);if(parsed.protocol!=='http:'&&parsed.protocol!=='https:')throw new Error('protocol');}catch(err){toast(t('errUrl'));return;}}
 if(id){var l=S.links.find(function(x){return x.id===id;});if(!l){toast(t('errNotFound'));return;}l.name=name;l.url=url;}
 else S.links.push({id:uniqueId('l_',S.links),name:name,url:url});
 save();closeModal();renderLinks();
 };
-window.delLink=function(id){var l0=S.links.find(function(x){return x.id===id;});if(!l0||l0.builtin)return;if(!confirm(t('delLinkQ')))return;S.links=S.links.filter(function(x){return x.id!==id;});save();renderLinks();};
+window.delLink=function(id){if(!canEditWorkspace()){toast('Brak uprawnień do edycji linków.');return;}var l0=S.links.find(function(x){return x.id===id;});if(!l0||l0.builtin)return;if(!confirm(t('delLinkQ')))return;S.links=S.links.filter(function(x){return x.id!==id;});save();renderLinks();};
 
 window.exportDb=function(){
 var blob=new Blob([JSON.stringify({app:'press-hub',version:1,exported:new Date().toISOString(),data:S},null,2)],{type:'application/json'});
@@ -781,22 +870,41 @@ $('authGate').classList.add('hidden');
 $('nav').classList.remove('hidden');
 $('appMain').classList.remove('hidden');
 $('headerEditorial').textContent=editorialFromMeta(user.user_metadata||{});
-ready=false;cloudOk=false;
+ready=false;cloudOk=false;dirty=false;activeWorkspace=null;activeRole=null;profileRow=null;
 try{S=await loadFromSupabase();cloudOk=true;}
 catch(err){reportErr('loadCloudFail',err);S=loadLocal();}
-ready=true;showTab('card');
+ready=true;
+if(activeWorkspace)renderWorkspaceHeader();else $('headerEditorial').textContent=editorialFromMeta(user.user_metadata||{});
+if(activeWorkspace&&['owner','admin','editor'].indexOf(activeRole)<0)toast('Workspace w trybie tylko do odczytu.',5000);
+showTab('card');
 }
 
+window.switchWorkspace=async function(id){
+if(!id||!availableWorkspaces.some(function(w){return w.id===id;}))return;
+if(dirty){var ok=await flushSave();if(!ok)return;}
+localStorage.setItem('pressdesk.activeWorkspace.'+currentUser.id,id);
+ready=false;cloudOk=false;
+try{
+S=await loadFromSupabase();cloudOk=true;ready=true;
+renderWorkspaceHeader();
+showTab(tab);
+}catch(err){ready=true;cloudOk=false;reportErr('loadCloudFail',err);}
+};
+function renderWorkspaceHeader(){
+if(!activeWorkspace)return;
+if(availableWorkspaces.length<2){$('headerEditorial').textContent=activeWorkspace.name;return;}
+$('headerEditorial').innerHTML='<select aria-label="Aktywny workspace" onchange="switchWorkspace(this.value)" class="bg-transparent border border-line rounded-lg px-2 py-1 text-sm max-w-[190px]">'+availableWorkspaces.map(function(w){return '<option value="'+esc(w.id)+'"'+(w.id===activeWorkspace.id?' selected':'')+'>'+esc(w.name)+'</option>';}).join('')+'</select>';
+}
 window.logout=async function(){
 try{await flushSave();}catch(e){}
-ready=false;cloudOk=false;await supabase.auth.signOut();currentUser=null;
+ready=false;cloudOk=false;await supabase.auth.signOut();currentUser=null;activeWorkspace=null;activeRole=null;availableWorkspaces=[];profileRow=null;
 $('nav').classList.add('hidden');$('appMain').classList.add('hidden');
 $('authGate').classList.remove('hidden');$('authPassword').value='';
 setAuthMode('login');
 };
 
 window.editProfile=function(){
-var meta=currentUser&&currentUser.user_metadata||{},choice=meta.editorial||'SektorZ';
+var meta=currentUser&&currentUser.user_metadata||{},choice=(profileRow&&profileRow.editorial)||meta.editorial||'SektorZ';
 openModal(modalHead(t('profTitle'))+
 '<form id="profileForm" class="space-y-3.5">'+
 field(t('editorial'),sel('editorial',[{v:'SektorZ',l:'SektorZ'},{v:'Inna / Freelance',l:t('otherFreelance')}],choice))+

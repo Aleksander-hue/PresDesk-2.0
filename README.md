@@ -1,25 +1,23 @@
-# PresDesk-2.0
-# PresDesk – Sports Photography Accreditation Manager
+# PresDesk 2.0
 
-PresDesk is a web application designed for sports photographers to manage press accreditations and organize their work in one place.
+PresDesk is a web application for sports photographers and editorial teams.
 
-### Features
-- **Press ID** – store and quickly access your press ID details.
-- **Accreditations** – manage accreditation requests and track their status (pending, accepted, rejected).
-- **Match Calendar** – keep track of upcoming matches and sporting events.
-- **Quick Links** – access accreditation platforms and useful websites.
-- **User Authentication** – secure sign-up and login with Supabase Auth.
-- **Cloud Synchronization** – synchronize application data using Supabase.
-- **Backup & Restore** – export and import application data in JSON format.
-- **Responsive Design** – optimized for mobile devices, including iPhone.
+## Features
+- Personal press card and profile
+- Personal accreditation requests and statuses
+- Shared newsroom fixtures and event calendar
+- Shared editorial links
+- Supabase authentication and row-level access control
+- JSON backup and restore
 
-### Technologies
-- HTML5
-- Tailwind CSS
-- Vanilla JavaScript
-- Supabase (Authentication & Database)
+## Technology
+- HTML5, Tailwind CSS, vanilla JavaScript
+- Supabase Auth, PostgreSQL, Row Level Security and Storage
+- GitHub Pages
 
-### Purpose
-PresDesk was created to simplify the everyday work of sports photographers by keeping accreditation requests, match schedules, press information and useful resources organized in a single, accessible dashboard.
+## Architecture
+PresDesk is moving to a mixed personal + newsroom model. Personal profiles, press cards and accreditations are private to each user. Fixtures and editorial links belong to a newsroom workspace and are available only to its members.
 
-**Status:** Personal project – under development.
+See [the hybrid workspace rollout guide](docs/hybrid-workspace-rollout.md) for the migration, integration status, and remaining verification work.
+
+**Status:** Hybrid frontend integration is implemented on the feature branch and remains under verification. The default `main` branch is not yet compatible with the hybrid database schema.
