@@ -126,7 +126,7 @@ select
   ua.user_id,
   ua.record_key,
   ua.payload ->> 'status',
-  ua.user_id,
+  null,
   ua.updated_at
 from public.user_accreditations ua
 where ua.payload ->> 'status' in ('pending', 'accepted', 'rejected')
