@@ -2,9 +2,8 @@
 -- Generate the final migration with: supabase migration new event_center_foundation
 -- Then move/review this SQL into the CLI-generated migration.
 -- This file is intentionally outside supabase/migrations so Supabase integration
--- cannot apply it automatically.
+-- cannot apply it automatically. The CLI-generated migration runner owns transaction boundaries.
 
-begin;
 
 -- ---------------------------------------------------------------------------
 -- Tables
@@ -729,4 +728,3 @@ grant execute on function public.update_workspace_event_task(uuid, text, text, u
 revoke all on function public.get_workspace_event_fixture_keys_in_use(uuid, text[]) from public, anon, authenticated;
 grant execute on function public.get_workspace_event_fixture_keys_in_use(uuid, text[]) to authenticated;
 
-commit;
