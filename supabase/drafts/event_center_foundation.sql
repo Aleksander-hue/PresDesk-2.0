@@ -34,6 +34,8 @@ create index workspace_event_assignments_fixture_idx
   on public.workspace_event_assignments(workspace_id, fixture_key);
 create index workspace_event_assignments_user_idx
   on public.workspace_event_assignments(user_id);
+create index workspace_event_assignments_member_idx
+  on public.workspace_event_assignments(workspace_id, user_id);
 
 create table public.workspace_event_checklist_templates (
   id uuid primary key default gen_random_uuid(),
@@ -147,7 +149,7 @@ create table public.workspace_event_report_publications (
 );
 
 create index workspace_event_report_publications_report_idx
-  on public.workspace_event_report_publications(workspace_id, report_id);
+  on public.workspace_event_report_publications(report_id, workspace_id);
 
 create table public.workspace_event_accreditation_shares (
   id uuid primary key default gen_random_uuid(),
@@ -171,6 +173,8 @@ create table public.workspace_event_accreditation_shares (
 
 create index workspace_event_accreditation_shares_fixture_idx
   on public.workspace_event_accreditation_shares(workspace_id, fixture_key);
+create index workspace_event_accreditation_shares_member_idx
+  on public.workspace_event_accreditation_shares(workspace_id, user_id);
 
 comment on table public.workspace_event_accreditation_shares is
   'Contains only a status voluntarily shared by the user; never store application payloads or documents here.';
