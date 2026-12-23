@@ -13,7 +13,7 @@ tailwind.config = { theme: { extend: { colors: { bg:'var(--pd-bg)', panel:'var(-
 </script>
 <link rel="stylesheet" href="assets/css/pressdesk.css">
 <script src="assets/js/theme.js" defer></script>
-<style>input,select,textarea{font-size:16px!important}</style>
+<style>input,select,textarea{font-size:16px!important}@media(max-width:767px){.pd-nav-links{grid-template-columns:repeat(6,minmax(0,1fr))}#nav .tab{font-size:10px}}</style>
 </head>
 <body class="text-ink min-h-screen">
 
@@ -59,6 +59,7 @@ tailwind.config = { theme: { extend: { colors: { bg:'var(--pd-bg)', panel:'var(-
 <button data-tab="acc" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navAcc">Akredytacje</button>
 <button data-tab="fix" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navFix">Terminarz</button>
 <button data-tab="links" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navLinks">Linki</button>
+<button data-tab="team" class="tab py-2.5 flex flex-col items-center gap-1 text-xs">Zespół</button>
 </div>
 </nav>
 
@@ -78,6 +79,7 @@ tailwind.config = { theme: { extend: { colors: { bg:'var(--pd-bg)', panel:'var(-
 <section id="v-acc" class="hidden"></section>
 <section id="v-fix" class="hidden"></section>
 <section id="v-links" class="hidden"></section>
+<section id="v-team" class="hidden"></section>
 </main>
 
 <div id="viewer" class="hidden fixed inset-0 z-[70] bg-black flex items-center justify-center" onclick="closeViewer()">
@@ -467,7 +469,7 @@ navigator.clipboard.writeText(text).then(function(){toast(t('copied'));},fallbac
 
 function showTab(t){
 tab=t;
-['overview','card','acc','fix','links'].forEach(function(k){$('v-'+k).classList.toggle('hidden',k!==t);});
+['overview','card','acc','fix','links','team'].forEach(function(k){$('v-'+k).classList.toggle('hidden',k!==t);});
 document.querySelectorAll('.tab').forEach(function(b){
 var on=b.dataset.tab===t;
 b.classList.toggle('text-accent',on);b.classList.toggle('text-mute',!on);
@@ -481,6 +483,7 @@ if(tab==='overview')renderOverview();
 else if(tab==='card')renderCard();
 else if(tab==='acc')renderAcc();
 else if(tab==='fix')renderFix();
+else if(tab==='team'){renderTeam();loadTeam().then(renderTeam).catch(function(e){reportErr('teamLoadFail',e);});}
 else renderLinks();
 }
 
@@ -910,6 +913,7 @@ catch(err){reportErr('loadCloudFail',err);S=loadLocal();}
 ready=true;
 if(activeWorkspace)renderWorkspaceHeader();else $('headerEditorial').textContent=editorialFromMeta(user.user_metadata||{});
 if(activeWorkspace&&['owner','admin','editor'].indexOf(activeRole)<0)toast('Workspace w trybie tylko do odczytu.',5000);
+await handleInvitationToken();
 showTab('overview');
 }
 
@@ -929,6 +933,39 @@ if(!activeWorkspace)return;
 if(availableWorkspaces.length<2){$('headerEditorial').textContent=activeWorkspace.name;return;}
 $('headerEditorial').innerHTML='<select aria-label="Aktywny workspace" onchange="switchWorkspace(this.value)" class="bg-transparent border border-line rounded-lg px-2 py-1 text-sm max-w-[190px]">'+availableWorkspaces.map(function(w){return '<option value="'+esc(w.id)+'"'+(w.id===activeWorkspace.id?' selected':'')+'>'+esc(w.name)+'</option>';}).join('')+'</select>';
 }
+
+var teamMembers=[],teamInvitations=[];
+function roleLabel(role){return ({owner:'Właściciel',admin:'Administrator',editor:'Redaktor',photographer:'Fotograf',commentator:'Komentator',viewer:'Obserwator'})[role]||role;}
+function canManageTeam(){return ['owner','admin'].indexOf(activeRole)>=0;}
+async function loadTeam(){
+ if(!activeWorkspace)throw new Error('Brak aktywnego workspace.');
+ var m=await supabase.from('workspace_members').select('user_id,role,created_at').eq('workspace_id',activeWorkspace.id).order('created_at',{ascending:true});
+ if(m.error)throw m.error;teamMembers=m.data||[];teamInvitations=[];
+ if(canManageTeam()){
+  var inv=await supabase.functions.invoke('workspace-invitations',{body:{action:'list',workspace_id:activeWorkspace.id}});
+  if(inv.error)throw inv.error;teamInvitations=(inv.data&&inv.data.invitations)||[];
+ }
+}
+function renderTeam(){
+ var host=$('v-team');
+ host.innerHTML=heading('Zespół','Członkowie i dostęp do workspace',canManageTeam()?'<button class="'+BTN_PRIMARY+'" onclick="inviteTeamMember()">+ Zaproś osobę</button>':'')+
+ '<div class="grid gap-4"><div class="bg-panel border border-line rounded-2xl p-4"><div class="flex items-center justify-between mb-3"><h2 class="font-semibold">Członkowie ('+teamMembers.length+')</h2><button class="'+BTN_GHOST+'" onclick="refreshTeam()">Odśwież</button></div><div class="space-y-2">'+
+ (teamMembers.length?teamMembers.map(function(m){var self=m.user_id===currentUser.id;return '<div class="flex flex-wrap items-center justify-between gap-3 border border-line rounded-xl p-3"><div class="min-w-0"><div class="font-medium">'+(self?'Ty':'Członek zespołu')+'</div><div class="text-xs text-mute break-all">'+esc(m.user_id)+'</div><div class="text-xs text-mute">Dołączono: '+esc(new Date(m.created_at).toLocaleDateString('pl-PL'))+'</div></div><div class="flex items-center gap-2"><span class="text-xs rounded-lg bg-panel2 border border-line px-2 py-1">'+esc(roleLabel(m.role))+'</span>'+(canManageTeam()&&m.role!=='owner'&&!self?'<button class="'+BTN_GHOST+'" onclick="editTeamMember(\''+m.user_id+'\',\''+m.role+'\')">Zarządzaj</button>':'')+'</div></div>';}).join(''):'<p class="text-sm text-mute">Brak członków.</p>')+'</div></div>'+
+ (canManageTeam()?'<div class="bg-panel border border-line rounded-2xl p-4"><h2 class="font-semibold mb-3">Zaproszenia</h2><div class="space-y-2">'+(teamInvitations.length?teamInvitations.map(function(i){var pending=!i.accepted_at&&!i.revoked_at&&new Date(i.expires_at)>new Date();return '<div class="flex flex-wrap items-center justify-between gap-2 border border-line rounded-xl p-3"><div><div class="font-medium">'+esc(i.email)+'</div><div class="text-xs text-mute">'+esc(roleLabel(i.role))+' · '+(i.accepted_at?'Zaakceptowane':i.revoked_at?'Anulowane':new Date(i.expires_at)<=new Date()?'Wygasłe':'Oczekujące')+'</div></div>'+(pending?'<button class="'+BTN_GHOST+'" onclick="revokeTeamInvitation(\''+i.id+'\')">Anuluj</button>':'')+'</div>';}).join(''):'<p class="text-sm text-mute">Brak zaproszeń.</p>')+'</div></div>':'')+
+ '<div class="text-xs text-mute">Twoja rola: '+esc(roleLabel(activeRole||'viewer'))+'. Zmiany uprawnień są egzekwowane również przez Supabase RLS.</div></div>';
+}
+window.refreshTeam=async function(){try{await loadTeam();renderTeam();}catch(e){reportErr('teamLoadFail',e);}};
+window.inviteTeamMember=function(){
+ if(!canManageTeam())return;var inviteOptions=[{v:'editor',l:'Redaktor'},{v:'photographer',l:'Fotograf'},{v:'commentator',l:'Komentator'},{v:'viewer',l:'Obserwator'}];if(activeRole==='owner')inviteOptions.unshift({v:'admin',l:'Administrator'});openModal(modalHead('Zaproś do workspace')+'<form id="teamInviteForm" class="space-y-3"><div><label class="'+LABEL+'">Adres e-mail</label><input name="email" type="email" required maxlength="320" class="'+INPUT+'" placeholder="osoba@redakcja.pl"></div><div><label class="'+LABEL+'">Rola</label>'+sel('role',inviteOptions,'photographer')+'</div><div class="flex gap-2"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+' flex-1">Anuluj</button><button class="'+BTN_PRIMARY+' flex-1">Wyślij zaproszenie</button></div><p class="text-xs text-mute">Link jest ważny 24 godziny. Administrator nie może zaprosić kolejnego administratora.</p></form>');
+ $('teamInviteForm').addEventListener('submit',async function(e){e.preventDefault();var f=new FormData(e.target);var b=e.target.querySelector('button[type="submit"],button:not([type])');if(b)b.disabled=true;try{var r=await supabase.functions.invoke('workspace-invitations',{body:{action:'create',workspace_id:activeWorkspace.id,email:String(f.get('email')).trim(),role:String(f.get('role'))}});if(r.error)throw r.error;if(r.data&&r.data.error)throw new Error(r.data.error);closeModal();toast('Zaproszenie wysłane.');await refreshTeam();}catch(err){toast('Nie udało się wysłać zaproszenia: '+errText(err),9000);}finally{if(b)b.disabled=false;}});
+};
+window.revokeTeamInvitation=async function(id){if(!confirm('Anulować to zaproszenie?'))return;try{var r=await supabase.functions.invoke('workspace-invitations',{body:{action:'revoke',workspace_id:activeWorkspace.id,invitation_id:id}});if(r.error)throw r.error;if(r.data&&r.data.error)throw new Error(r.data.error);toast('Zaproszenie anulowane.');await refreshTeam();}catch(e){toast('Błąd: '+errText(e),9000);}};
+window.editTeamMember=function(userId,role){if(!canManageTeam())return;var opts=[{v:'admin',l:'Administrator'},{v:'editor',l:'Redaktor'},{v:'photographer',l:'Fotograf'},{v:'commentator',l:'Komentator'},{v:'viewer',l:'Obserwator'}];if(activeRole==='admin')opts=opts.filter(function(o){return o.v!=='admin';});openModal(modalHead('Zarządzaj członkiem')+'<div class="space-y-3"><div><label class="'+LABEL+'">Nowa rola</label>'+sel('newRole',opts,role)+'</div><button class="'+BTN_PRIMARY+' w-full" onclick="saveTeamRole(\''+userId+'\')">Zapisz rolę</button>'+(activeRole==='owner'?'<button class="'+BTN_GHOST+' w-full" onclick="transferTeamOwnership(\''+userId+'\')">Przekaż właścicielstwo</button>':'')+'<button class="w-full rounded-xl px-3 py-2 text-sm border border-red-500/40 text-red-500" onclick="removeTeamMember(\''+userId+'\')">Usuń z workspace</button></div>');};
+window.saveTeamRole=async function(userId){var el=$('newRole');if(!el)return;try{var r=await supabase.rpc('manage_workspace_member',{_workspace_id:activeWorkspace.id,_target_user_id:userId,_new_role:el.value,_remove:false});if(r.error)throw r.error;closeModal();toast('Rola została zmieniona.');await refreshTeam();}catch(e){toast('Nie udało się zmienić roli: '+errText(e),9000);}};
+window.removeTeamMember=async function(userId){if(!confirm('Usunąć tę osobę z workspace?'))return;try{var r=await supabase.rpc('manage_workspace_member',{_workspace_id:activeWorkspace.id,_target_user_id:userId,_new_role:null,_remove:true});if(r.error)throw r.error;closeModal();toast('Członek został usunięty.');await refreshTeam();}catch(e){toast('Nie udało się usunąć członka: '+errText(e),9000);}};
+window.transferTeamOwnership=async function(userId){if(!confirm('Przekazać tej osobie właścicielstwo workspace? Ty zostaniesz administratorem.'))return;try{var r=await supabase.rpc('transfer_workspace_ownership',{_workspace_id:activeWorkspace.id,_new_owner_user_id:userId});if(r.error)throw r.error;closeModal();toast('Właścicielstwo zostało przekazane.');await loadFromSupabase();await loadTeam();showTab('team');}catch(e){toast('Nie udało się przekazać właścicielstwa: '+errText(e),9000);}};
+async function handleInvitationToken(){var u=new URL(window.location.href),token=u.searchParams.get('invite');if(!token)return;try{var r=await supabase.functions.invoke('accept-workspace-invitation',{body:{token:token}});if(r.error)throw r.error;if(r.data&&r.data.error)throw new Error(r.data.error);u.searchParams.delete('invite');history.replaceState({},'',u.toString());S=await loadFromSupabase();cloudOk=true;renderWorkspaceHeader();toast('Zaproszenie zostało zaakceptowane.');}catch(e){toast('Nie udało się zaakceptować zaproszenia: '+errText(e),10000);}}
+
 window.logout=async function(){
 try{await flushSave();}catch(e){}
 ready=false;cloudOk=false;await supabase.auth.signOut();currentUser=null;activeWorkspace=null;activeRole=null;availableWorkspaces=[];profileRow=null;
