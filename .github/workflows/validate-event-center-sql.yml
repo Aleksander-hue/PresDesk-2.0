@@ -6,7 +6,9 @@ on:
       - main
     paths:
       - 'supabase/migrations/*_event_center_foundation.sql'
+      - 'supabase/migrations/*_accreditation_security_foundation.sql'
       - 'supabase/tests/event_center_foundation_test.sql'
+      - 'supabase/tests/accreditation_security_foundation_test.sql'
       - '.github/workflows/validate-event-center-sql.yml'
 
 concurrency:
