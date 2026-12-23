@@ -55,7 +55,7 @@ insert into public.workspace_event_accreditation_shares (
   '20000000-0000-4000-8000-000000000001',
   'event-center-test-1',
   '10000000-0000-4000-8000-000000000002',
-  'submitted'
+  'pending'
 );
 
 -- Unauthenticated requests have no grants, so they fail before RLS.
@@ -127,16 +127,16 @@ select throws_ok(
 select results_eq(
   $$select status from public.workspace_event_accreditation_shares
       where id = '50000000-0000-4000-8000-000000000001'$$,
-  array['submitted']::text[],
+  array['pending']::text[],
   'workspace member sees only the voluntarily shared accreditation status'
 );
 
 select results_eq(
   $$update public.workspace_event_accreditation_shares
-      set status = 'approved'
+      set status = 'accepted'
       where id = '50000000-0000-4000-8000-000000000001'
       returning status$$,
-  array['approved']::text[],
+  array['accepted']::text[],
   'user can update their own shared accreditation status'
 );
 
