@@ -802,7 +802,7 @@ showTab('acc');openAcc(null,{title:m.title,date:m.date,league:m.league,notes:not
 };
 
 function eventDateKey(value){
-return /^\\d{4}-\\d{2}-\\d{2}$/.test(nz(value))?nz(value):'';
+return /^\d{4}-\d{2}-\d{2}$/.test(nz(value))?nz(value):'';
 }
 function eventMonthLabel(date){
 return date.toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
