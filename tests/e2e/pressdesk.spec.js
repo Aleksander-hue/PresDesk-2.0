@@ -49,6 +49,9 @@ test('switches between light and dark themes and persists the choice', async ({ 
 
 test('keeps the navigation shell responsive on desktop and mobile', async ({ page, isMobile }) => {
   const nav = page.locator('#nav');
+  // The navigation is intentionally hidden before authentication. Reveal it
+  // in the test to measure the actual authenticated app-shell layout.
+  await nav.evaluate(element => element.classList.remove('hidden'));
   const metrics = await nav.evaluate(element => {
     const style = getComputedStyle(element);
     return { position: style.position, width: style.width, bottom: style.bottom, left: style.left };
