@@ -821,7 +821,7 @@ if(initialized.error)throw initialized.error;
 toast('Dodano wydarzenie i standardową checklistę.');
 }catch(err){toast('Wydarzenie zapisano, ale nie udało się utworzyć checklisty: '+errText(err),9000);}
 }else toast(t('savedFix'));
-}
+};
 window.delFix=function(id){if(!canEditWorkspace()){toast('Brak uprawnień do edycji terminarza.');return;}if(!confirm(t('delFixQ')))return;S.fixtures=S.fixtures.filter(function(x){return x.id!==id;});save();renderFix();};
 window.applyFor=function(id){
 var m=S.fixtures.find(function(x){return x.id===id;});if(!m)return;
