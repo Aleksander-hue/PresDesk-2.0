@@ -1,6 +1,13 @@
 name: Validate event center database
 
 on:
+  push:
+    branches:
+      - feature/event-center-foundation
+    paths:
+      - 'supabase/drafts/event_center_foundation.sql'
+      - 'supabase/tests/event_center_foundation_test.sql'
+      - '.github/workflows/validate-event-center-sql.yml'
   pull_request:
     branches:
       - main
