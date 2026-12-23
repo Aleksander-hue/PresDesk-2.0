@@ -524,19 +524,20 @@ window.showTab=showTab;
 
 function renderCard(){
 var c=S.card;
-var img=c.img?'<button onclick="openViewer()" class="block w-full"><img src="'+c.img+'" alt="'+t('cardAlt')+'" class="w-full max-h-72 object-contain bg-black/40"></button>':
-'<button onclick="pickImg()" class="w-full h-48 flex flex-col items-center justify-center gap-2 text-mute">'+t('addPhoto')+'</button>';
+var img=c.img?'<button onclick="openViewer()" class="pd-card-photo block w-full"><img src="'+c.img+'" alt="'+t('cardAlt')+'" class="w-full max-h-80 object-contain"></button>':
+'<button onclick="pickImg()" class="pd-card-photo pd-card-empty w-full flex flex-col items-center justify-center gap-3 text-mute"><span class="text-4xl">▧</span><span class="font-medium">'+t('addPhoto')+'</span></button>';
 function row(id,label,ph){
-return '<div><label class="'+LABEL+'" for="f_'+id+'">'+label+'</label><div class="flex gap-2">'+
+return '<div class="pd-field"><label class="'+LABEL+'" for="f_'+id+'">'+label+'</label><div class="flex gap-2">'+
 '<input id="f_'+id+'" value="'+esc(c[id])+'" placeholder="'+ph+'" oninput="cardField(\''+id+'\',this.value)" class="'+INPUT+'">'+
 '<button onclick="copyField(\''+id+'\')" class="'+BTN_GHOST+'shrink-0">'+t('copy')+'</button></div></div>';
 }
 $('v-card').innerHTML=heading(t('cardTitle'),t('cardSub'))+
-'<div class="bg-panel border border-line rounded-2xl overflow-hidden">'+img+
-'<div class="flex gap-2 p-3 border-t border-line"><button onclick="pickImg()" class="'+BTN_GHOST+'flex-1">'+t('changePhoto')+'</button>'+
-(c.img?'<button onclick="openViewer()" class="'+BTN_PRIMARY+'flex-1">'+t('fullscreen')+'</button><button onclick="removeImg()" class="'+BTN_GHOST+'text-red-300">'+t('remove')+'</button>':'')+'</div></div>'+
-'<div class="bg-panel border border-line rounded-2xl p-4 mt-4 space-y-4">'+
-row('name',t('lblName'),t('phName'))+row('outlet',t('lblOutlet'),t('phOutlet'))+row('number',t('lblNumber'),t('phNumber'))+'</div>';
+'<div class="pd-card-layout">'+
+'<section class="pd-card-preview bg-panel border border-line rounded-2xl overflow-hidden"><div class="pd-panel-kicker">PRESSDESK / PRESS ID</div>'+img+
+'<div class="flex flex-wrap gap-2 p-4 border-t border-line"><button onclick="pickImg()" class="'+BTN_GHOST+'flex-1">'+t('changePhoto')+'</button>'+
+(c.img?'<button onclick="openViewer()" class="'+BTN_PRIMARY+'flex-1">'+t('fullscreen')+'</button><button onclick="removeImg()" class="'+BTN_GHOST+'text-red-300">'+t('remove')+'</button>':'')+'</div></section>'+
+'<section class="pd-card-fields bg-panel border border-line rounded-2xl p-5"><div class="mb-5"><div class="pd-panel-kicker">IDENTITY</div><h2 class="text-lg font-semibold">'+t('cardTitle')+'</h2><p class="text-sm text-mute mt-1">'+t('cardSub')+'</p></div>'+
+row('name',t('lblName'),t('phName'))+row('outlet',t('lblOutlet'),t('phOutlet'))+row('number',t('lblNumber'),t('phNumber'))+'</section></div>';
 }
 
 window.cardField=function(k,v){S.card[k]=v;save();};
@@ -757,7 +758,7 @@ return '<tr class="border-t border-line align-top '+(past?'opacity-50':'')+'">'+
 '<td class="py-3 text-right"><button onclick="applyFor(\''+m.id+'\')" class="rounded-lg px-3 py-2 text-xs font-medium '+(exists?'bg-panel2 border border-line text-mute':'bg-accent text-bg')+'">'+(exists?t('applied'):t('applyBtn'))+'</button></td></tr>';
 }).join('');
 $('v-fix').innerHTML=heading(t('fixTitle'),t('fixSub'))+fixTools()+
-(list.length?'<div class="bg-panel border border-line rounded-2xl px-4 overflow-x-auto"><table class="w-full"><tbody>'+rows+'</tbody></table></div>':'<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">'+t('fixEmpty')+'</div>');
+(list.length?'<div class="pd-schedule-table bg-panel border border-line rounded-2xl px-4 overflow-x-auto"><table class="w-full"><tbody>'+rows+'</tbody></table></div>':'<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">'+t('fixEmpty')+'</div>');
 }
 window.openFix=function(id){
 if(!canEditWorkspace()){toast('Workspace jest tylko do odczytu.');return;}
@@ -804,8 +805,8 @@ return '<div class="bg-panel border border-line rounded-2xl flex flex-col">'+mai
 (l.builtin?'':'<button onclick="delLink(\''+l.id+'\')" class="text-red-300">'+t('remove')+'</button>')+'</div></div>';
 }).join('');
 $('v-links').innerHTML=heading(t('linksTitle'),t('linksSub'),'<button onclick="openLink()" class="'+BTN_PRIMARY+'">'+t('addLink')+'</button>')+
-'<div class="grid grid-cols-2 gap-3">'+tiles+'</div>'+
-'<div class="bg-panel border border-line rounded-2xl p-4 mt-8"><h2 class="font-semibold">'+t('backup')+'</h2>'+
+'<div class="pd-link-grid">'+tiles+'</div>'+
+'<div class="pd-backup bg-panel border border-line rounded-2xl p-5 mt-8"><div class="pd-panel-kicker">DATA / EXPORT</div><h2 class="font-semibold text-lg">'+t('backup')+'</h2>'+
 '<p class="text-sm text-mute mt-1">'+t('backupTxt')+'</p>'+
 '<div class="flex gap-2 mt-3"><button onclick="exportDb()" class="'+BTN_PRIMARY+'flex-1">'+t('exportBtn')+'</button><button onclick="$(\'fileImport\').click()" class="'+BTN_GHOST+'flex-1">'+t('importBtn')+'</button></div></div>';
 }
