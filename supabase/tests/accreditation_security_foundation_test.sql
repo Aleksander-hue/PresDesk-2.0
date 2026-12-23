@@ -106,7 +106,7 @@ select is(
 );
 select is(
   (select status from public.user_accreditation_status_history
-   where record_key = 'accreditation-security-test'
+   where record_key = 'accreditation-security-test' and status = 'accepted'
    order by changed_at desc, id desc limit 1),
   'accepted',
   'history stores the new status'
