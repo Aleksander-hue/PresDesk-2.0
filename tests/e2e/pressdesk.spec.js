@@ -32,7 +32,7 @@ test('loads the login screen and local editorial assets', async ({ page }) => {
   await expect(page).toHaveTitle(/PressDesk/);
   await expect(page.locator('#authEmail')).toBeVisible();
   await expect(page.locator('#authPassword')).toBeVisible();
-  await expect(page.locator('link[href="assets/css/pressdesk.css"]')).toHaveJSProperty('sheet', expect.anything());
+  await expect.poll(() => page.locator('link[href="assets/css/pressdesk.css"]').evaluate(element => Boolean(element.sheet))).toBe(true);
   await expect(page.locator('#nav [data-tab]')).toHaveCount(5);
 });
 
