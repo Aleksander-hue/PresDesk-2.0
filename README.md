@@ -18,6 +18,6 @@ PresDesk is a web application for sports photographers and editorial teams.
 ## Architecture
 PresDesk is moving to a mixed personal + newsroom model. Personal profiles, press cards and accreditations are private to each user. Fixtures and editorial links belong to a newsroom workspace and are available only to its members.
 
-See [the hybrid workspace rollout guide](docs/hybrid-workspace-rollout.md) for the current migration state and remaining frontend work.
+See [the hybrid workspace rollout guide](docs/hybrid-workspace-rollout.md) for the migration, integration status, and remaining verification work.
 
-**Status:** Under active development. Do not treat the current main-branch frontend as compatible with the new database model until the frontend migration is completed.
+**Status:** Hybrid frontend integration is implemented on the feature branch and remains under verification. The default `main` branch is not yet compatible with the hybrid database schema.
