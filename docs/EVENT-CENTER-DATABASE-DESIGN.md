@@ -113,7 +113,7 @@ Jeden raport na wydarzenie.
 
 ### 7. workspace_event_accreditation_shares
 
-W tabeli nie ma dokumentów, treści wniosków, danych kontaktowych ani innych prywatnych pól akredytacji.
+W tabeli nie ma dokumentów, treści wniosków, danych kontaktowych ani innych prywatnych pól akredytacji. Statusy są zgodne z istniejącym słownikiem aplikacji: `pending`, `accepted`, `rejected`.
 
 - `id uuid primary key default gen_random_uuid()`
 - `workspace_id uuid not null`
