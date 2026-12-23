@@ -96,7 +96,7 @@ Jeden raport na wydarzenie.
 - `created_by uuid not null references auth.users(id)`
 - `created_at timestamptz not null default now()`
 - `updated_at timestamptz not null default now()`
-- Unikalność: `(workspace_id, fixture_key)`
+- Unikalność: `(workspace_id, fixture_key)` oraz `(id, workspace_id)` (druga para umożliwia bezpieczny FK publikacji).
 - FK `(workspace_id, fixture_key)` do wydarzenia.
 
 ### 6. workspace_event_report_publications
