@@ -814,7 +814,7 @@ return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('pl-PL',{weekday:'long',day
 }
 function eventCard(m,compact){
 var id=esc(m.id),meta=[m.time,m.venue,m.league].filter(Boolean).join(' · ');
-return '<button type="button" onclick="openEventDetails(\\''+id+'\\')" class="pd-event-card w-full text-left rounded-xl border border-line bg-panel p-2.5 hover:border-accent/60 min-w-0">'+
+return '<button type="button" onclick="openEventDetails(\''+id+'\')" class="pd-event-card w-full text-left rounded-xl border border-line bg-panel p-2.5 hover:border-accent/60 min-w-0">'+
 '<span class="block text-xs font-semibold truncate">'+fixIcon(m)+esc(m.title||'Wydarzenie')+'</span>'+
 (compact?'':'<span class="block text-[11px] text-mute mt-1 break-words">'+esc(meta||'Szczegóły wydarzenia')+'</span>')+'</button>';
 }
@@ -834,7 +834,7 @@ var byDate={};
 events.forEach(function(m){var key=eventDateKey(m.date);if(key){(byDate[key]||(byDate[key]=[])).push(m);}});
 var controls='<div class="flex flex-wrap items-center justify-between gap-3 mb-4">'+
 '<div class="flex items-center gap-2"><button type="button" onclick="changeEventMonth(-1)" class="'+BTN_GHOST+'">‹</button><button type="button" onclick="changeEventMonth(1)" class="'+BTN_GHOST+'">›</button><h2 class="font-semibold capitalize ml-1">'+esc(eventMonthLabel(month))+'</h2><button type="button" onclick="goToEventToday()" class="'+BTN_GHOST+' text-xs">Dzisiaj</button></div>'+
-'<div class="inline-flex rounded-xl border border-line bg-panel p-1"><button type="button" onclick="setEventCenterView(\\'calendar\\')" class="'+(eventCenterView==='calendar'?'bg-panel2 text-accent':'text-mute')+' rounded-lg px-3 py-2 text-sm">Kalendarz</button><button type="button" onclick="setEventCenterView(\\'list\\')" class="'+(eventCenterView==='list'?'bg-panel2 text-accent':'text-mute')+' rounded-lg px-3 py-2 text-sm">Lista</button></div></div>';
+'<div class="inline-flex rounded-xl border border-line bg-panel p-1"><button type="button" onclick="setEventCenterView(\'calendar\')" class="'+(eventCenterView==='calendar'?'bg-panel2 text-accent':'text-mute')+' rounded-lg px-3 py-2 text-sm">Kalendarz</button><button type="button" onclick="setEventCenterView(\'list\')" class="'+(eventCenterView==='list'?'bg-panel2 text-accent':'text-mute')+' rounded-lg px-3 py-2 text-sm">Lista</button></div></div>';
 var body='';
 if(eventCenterView==='calendar'){
 var names=['Pon','Wt','Śr','Czw','Pt','Sob','Niedz'];
