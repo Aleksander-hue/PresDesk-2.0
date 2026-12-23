@@ -41,7 +41,7 @@ create table public.workspace_event_checklist_templates (
   title text not null check (char_length(btrim(title)) between 1 and 240),
   sort_order integer not null default 0,
   is_active boolean not null default true,
-  created_by uuid not null default auth.uid() references auth.users(id) on delete restrict,
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
 
@@ -58,7 +58,7 @@ create table public.workspace_event_checklist_items (
   completed_by uuid references auth.users(id) on delete set null,
   completed_at timestamptz,
   sort_order integer not null default 0,
-  created_by uuid not null default auth.uid() references auth.users(id) on delete restrict,
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   constraint workspace_event_checklist_items_fixture_fkey
     foreign key (workspace_id, fixture_key)
@@ -87,7 +87,7 @@ create table public.workspace_event_tasks (
   due_at timestamptz,
   priority text not null default 'normal' check (priority in ('low', 'normal', 'high')),
   status text not null default 'todo' check (status in ('todo', 'in_progress', 'done')),
-  created_by uuid not null default auth.uid() references auth.users(id) on delete restrict,
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint workspace_event_tasks_fixture_fkey
@@ -112,7 +112,7 @@ create table public.workspace_event_reports (
     check (execution_status in ('pending', 'completed', 'partially_completed', 'cancelled')),
   team_summary text check (team_summary is null or char_length(team_summary) <= 5000),
   notes text check (notes is null or char_length(notes) <= 10000),
-  created_by uuid not null default auth.uid() references auth.users(id) on delete restrict,
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint workspace_event_reports_fixture_fkey
