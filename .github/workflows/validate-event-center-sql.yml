@@ -10,7 +10,7 @@ on:
       - '.github/workflows/validate-event-center-sql.yml'
 
 concurrency:
-  group: event-center-database-${{ github.event.pull_request.number || github.ref }}
+  group: event-center-database-v2-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -50,4 +50,4 @@ jobs:
 
       - name: Stop local Supabase stack
         if: always()
-        run: supabase stop || true
+        run: timeout 30s supabase stop || true
