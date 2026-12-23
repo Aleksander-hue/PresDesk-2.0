@@ -34,6 +34,9 @@ jobs:
           # Remove only the revoke statement from the ephemeral checkout, never from committed migrations.
           sed -i '/revoke execute on function public.rls_auto_enable() from public, anon, authenticated;/d' supabase/migrations/20261223184845_create_pressdesk_hybrid_foundation.sql
           sed -i '/revoke execute on function public.rls_auto_enable() from public, anon, authenticated;/d' supabase/migrations/20261223185027_fix_workspace_creation_and_privilege_boundaries.sql
+          # The production database also has a legacy app_data table which is not part of a fresh local schema.
+          sed -i '/revoke all on table public.app_data from anon, authenticated;/d' supabase/migrations/20261223184912_harden_legacy_data_and_workspace_permissions.sql
+          sed -i '/create index if not exists app_data_user_id_idx on public.app_data(user_id);/d' supabase/migrations/20261223184912_harden_legacy_data_and_workspace_permissions.sql
 
       - name: Generate a temporary migration with the Supabase CLI
         shell: bash
