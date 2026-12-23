@@ -278,13 +278,14 @@ applyStatic();
 var errBox=$('authError'),vis=!errBox.classList.contains('hidden'),txt=errBox.textContent;
 setAuthMode(authMode);
 if(vis){errBox.textContent=txt;errBox.classList.remove('hidden');}
-if(currentUser)$('headerEditorial').textContent=editorialFromMeta(currentUser.user_metadata||{});
+if(currentUser)$('headerEditorial').textContent=activeWorkspace?activeWorkspace.name:editorialFromMeta(currentUser.user_metadata||{});
 if(ready)render();
 };
 document.querySelectorAll('.langBtn').forEach(function(b){b.addEventListener('click',function(){setLang(b.getAttribute('data-lang'));});});
 
 
 var cloudOk=false,dirty=false,saveTimer=null,inflight=Promise.resolve(),entering=false;
+var activeWorkspace=null,activeRole=null,profileRow=null;
 function errText(err){
 if(!err)return '';
 return [err.code?'['+err.code+']':'',err.message,err.details,err.hint].filter(Boolean).join(' | ')||String(err);
@@ -303,22 +304,119 @@ return false;
 function save(){
 saveLocal();
 if(!ready)return true;
+if(!cloudOk){toast(t('syncOffline'),4500);return false;}
 dirty=true;clearTimeout(saveTimer);
-saveTimer=setTimeout(function(){flushSave();},500);
+saveTimer=setTimeout(function(){flushSave();},650);
 return true;
 }
-function flushSave(){
-clearTimeout(saveTimer);
-if(!dirty)return Promise.resolve(true);
-dirty=false;
-toast(t('syncOffline'),10000);
-return Promise.resolve(false);
+async function syncCollection(table,scopeColumn,scopeId,items){
+var existing=await supabase.from(table).select('id,record_key').eq(scopeColumn,scopeId);
+if(existing.error)throw existing.error;
+var rows=existing.data||[],wanted={};
+for(var i=0;i<items.length;i++){
+var item=items[i],key=nz(item&&item.id);
+if(!key)throw new Error('Każdy rekord musi mieć stabilne id ('+table+').');
+wanted[key]=true;
+var body={};body[scopeColumn]=scopeId;body.payload=item;
+if(table==='workspace_fixtures'||table==='workspace_links')body.created_by=currentUser.id;
+var up=await supabase.from(table).upsert(body,{onConflict:scopeColumn+',record_key'});
+if(up.error)throw up.error;
 }
-function saveNow(){saveLocal();if(!ready)return Promise.resolve(false);dirty=true;return flushSave();}
+var stale=rows.filter(function(row){return !wanted[row.record_key];}).map(function(row){return row.id;});
+if(stale.length){
+var del=await supabase.from(table).delete().in('id',stale);
+if(del.error)throw del.error;
+}
+}
+async function persistCloud(snapshot){
+if(!currentUser)throw new Error('Brak aktywnej sesji.');
+var card=snapshot.card||{};
+var imagePath=profileRow&&profileRow.card_image_path||null;
+if(card.img&&/^data:image\//i.test(card.img)){
+var response=await fetch(card.img);
+var blob=await response.blob();
+imagePath=currentUser.id+'/press-card.jpg';
+var upload=await supabase.storage.from('pressdesk-private').upload(imagePath,blob,{contentType:'image/jpeg',upsert:true});
+if(upload.error)throw upload.error;
+}else if(!card.img&&imagePath){
+var remove=await supabase.storage.from('pressdesk-private').remove([imagePath]);
+if(remove.error)throw remove.error;
+imagePath=null;
+}
+var profile={id:currentUser.id,full_name:nz(card.name),editorial:nz(card.outlet),card_number:nz(card.number),card_image_path:imagePath};
+var pr=await supabase.from('profiles').upsert(profile,{onConflict:'id'}).select().single();
+if(pr.error)throw pr.error;
+profileRow=pr.data;
+await syncCollection('user_accreditations','user_id',currentUser.id,snapshot.accreds||[]);
+if(activeWorkspace&&activeRole&&['owner','admin','editor'].indexOf(activeRole)>=0){
+await syncCollection('workspace_fixtures','workspace_id',activeWorkspace.id,snapshot.fixtures||[]);
+await syncCollection('workspace_links','workspace_id',activeWorkspace.id,snapshot.links||[]);
+}else if(activeWorkspace){
+throw new Error('To konto ma uprawnienia tylko do odczytu w tym workspace.');
+}
+}
+async function flushSave(){
+clearTimeout(saveTimer);
+if(!dirty)return inflight;
+inflight=inflight.then(async function(){
+while(dirty){
+dirty=false;
+var snapshot=JSON.parse(JSON.stringify(S));
+try{await persistCloud(snapshot);}
+catch(err){dirty=true;reportErr('saveCloudFail',err);return false;}
+saveLocal();
+}
+return true;
+});
+return inflight;
+}
+function saveNow(){saveLocal();if(!ready)return Promise.resolve(false);if(!cloudOk)return Promise.resolve(false);dirty=true;return flushSave();}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&dirty&&cloudOk)flushSave();});
 window.addEventListener('pagehide',function(){if(dirty&&cloudOk)flushSave();});
 async function loadFromSupabase(){
-throw new Error('Cloud sync is paused while the hybrid workspace data migration is completed. Local data remains available in this browser.');
+if(!currentUser)throw new Error('Brak aktywnego użytkownika.');
+var pid=currentUser.id;
+var p=await supabase.from('profiles').select('*').eq('id',pid).maybeSingle();
+if(p.error)throw p.error;
+profileRow=p.data||null;
+var memberships=await supabase.from('workspace_members').select('workspace_id,role').eq('user_id',pid);
+if(memberships.error)throw memberships.error;
+var memberRows=memberships.data||[];
+if(!memberRows.length){
+var meta=currentUser.user_metadata||{};
+var defaultName=meta.editorial==='Inna / Freelance'?(meta.editorial_custom||'Freelance'):(meta.editorial||'SektorZ');
+var created=await supabase.rpc('create_workspace',{_name:defaultName});
+if(created.error)throw created.error;
+memberRows=[{workspace_id:created.data,role:'owner'}];
+}
+var workspaceIds=memberRows.map(function(m){return m.workspace_id;});
+var ws=await supabase.from('workspaces').select('id,name').in('id',workspaceIds);
+if(ws.error)throw ws.error;
+var workspaces=ws.data||[];
+var savedId=localStorage.getItem('pressdesk.activeWorkspace.'+pid);
+var chosen=workspaces.find(function(w){return w.id===savedId;})||workspaces[0];
+if(!chosen)throw new Error('Nie znaleziono workspace przypisanego do konta.');
+activeWorkspace=chosen;
+activeRole=(memberRows.find(function(m){return m.workspace_id===chosen.id;})||{}).role||'viewer';
+var acc=await supabase.from('user_accreditations').select('payload').eq('user_id',pid);
+if(acc.error)throw acc.error;
+var fixtures=await supabase.from('workspace_fixtures').select('payload').eq('workspace_id',chosen.id);
+if(fixtures.error)throw fixtures.error;
+var links=await supabase.from('workspace_links').select('payload').eq('workspace_id',chosen.id);
+if(links.error)throw links.error;
+var image='';
+if(profileRow&&profileRow.card_image_path){
+var signed=await supabase.storage.from('pressdesk-private').createSignedUrl(profileRow.card_image_path,3600);
+if(!signed.error&&signed.data&&signed.data.signedUrl)image=signed.data.signedUrl;
+}
+var result=normalizeData({
+card:{name:profileRow&&profileRow.full_name||'',outlet:profileRow&&profileRow.editorial||'',number:profileRow&&profileRow.card_number||'',img:image},
+accreds:(acc.data||[]).map(function(x){return x.payload;}),
+fixtures:(fixtures.data||[]).map(function(x){return x.payload;}),
+links:(links.data||[]).map(function(x){return x.payload;})
+});
+localStorage.setItem('pressdesk.activeWorkspace.'+pid,chosen.id);
+return result;
 }
 
 function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
@@ -433,7 +531,7 @@ r.onload=function(){
 var im=new Image();
 im.onload=function(){
 S.card.img=compressImage(im);renderCard();
-saveNow().then(function(ok){if(ok)toast(t('photoSaved'));});
+saveNow().then(function(ok){if(ok)toast(t('photoSaved'));else if(cloudOk)toast(t('saveCloudFail'));});
 };
 im.onerror=function(){toast(t('imgFail'));};
 im.src=r.result;
@@ -766,10 +864,13 @@ $('authGate').classList.add('hidden');
 $('nav').classList.remove('hidden');
 $('appMain').classList.remove('hidden');
 $('headerEditorial').textContent=editorialFromMeta(user.user_metadata||{});
-ready=false;cloudOk=false;
+ready=false;cloudOk=false;dirty=false;activeWorkspace=null;activeRole=null;profileRow=null;
 try{S=await loadFromSupabase();cloudOk=true;}
 catch(err){reportErr('loadCloudFail',err);S=loadLocal();}
-ready=true;showTab('card');
+ready=true;
+$('headerEditorial').textContent=activeWorkspace?activeWorkspace.name:editorialFromMeta(user.user_metadata||{});
+if(activeWorkspace&&['owner','admin','editor'].indexOf(activeRole)<0)toast('Workspace w trybie tylko do odczytu.',5000);
+showTab('card');
 }
 
 window.logout=async function(){
@@ -781,7 +882,7 @@ setAuthMode('login');
 };
 
 window.editProfile=function(){
-var meta=currentUser&&currentUser.user_metadata||{},choice=meta.editorial||'SektorZ';
+var meta=currentUser&&currentUser.user_metadata||{},choice=(profileRow&&profileRow.editorial)||meta.editorial||'SektorZ';
 openModal(modalHead(t('profTitle'))+
 '<form id="profileForm" class="space-y-3.5">'+
 field(t('editorial'),sel('editorial',[{v:'SektorZ',l:'SektorZ'},{v:'Inna / Freelance',l:t('otherFreelance')}],choice))+
