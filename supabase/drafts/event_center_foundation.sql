@@ -2,6 +2,7 @@
 -- Generate the final migration with: supabase migration new event_center_foundation
 -- Then move/review this SQL into the CLI-generated migration.
 -- This file is intentionally outside supabase/migrations so Supabase integration
+-- never deploys the schema before local RLS tests pass.
 -- cannot apply it automatically. The CLI-generated migration runner owns transaction boundaries.
 
 
