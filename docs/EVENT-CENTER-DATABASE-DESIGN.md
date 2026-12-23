@@ -11,11 +11,11 @@ Status: projekt techniczny do implementacji; nie jest migracją i nie zmienia pr
 - Dane akredytacji pozostają prywatne. Nowa funkcja przechowuje wyłącznie dobrowolnie udostępniony status.
 - Nowe tabele nie mogą być dopinane do `syncCollection()`, ponieważ ta funkcja usuwa rekordy nieobecne w pełnej kolekcji.
 
-Przed wdrożeniem migracji należy ponownie sprawdzić constraint/index dla `workspace_fixtures(workspace_id, record_key)`. Audyt odczytowy wykazał brak wartości NULL i duplikatów w istniejących danych, a wcześniejszy audyt wykazał unikalny indeks tej pary.
+Audyt odczytowy produkcyjnej bazy (23.12.2026) potwierdził 66 rekordów, 0 wartości NULL w `record_key` i 0 zduplikowanych par `(workspace_id, record_key)`. Istnieje unikalny indeks `workspace_fixtures_workspace_record_key_uidx` na tej parze, który może być celem złożonego FK. Przed migracją należy ponownie sprawdzić te warunki.
 
 ## Model danych
 
-Wszystkie tabele mają UUID jako klucz techniczny, `workspace_id`, znaczniki czasu tam, gdzie są potrzebne, RLS oraz FK do workspace. Każda tabela zależna od wydarzenia używa `(workspace_id, fixture_key)) i FK do `workspace_fixtures(workspace_id, record_key)`.
+Wszystkie tabele mają UUID jako klucz techniczny, `workspace_id`, znaczniki czasu tam, gdzie są potrzebne, RLS oraz FK do workspace. Każda tabela zależna od wydarzenia używa `(workspace_id, fixture_key)` i FK do `workspace_fixtures(workspace_id, record_key)`.
 
 ### 1. workspace_event_assignments
 
