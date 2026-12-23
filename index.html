@@ -55,6 +55,7 @@ tailwind.config = { theme: { extend: { colors: { bg:'var(--pd-bg)', panel:'var(-
 <div class="pd-sidebar-brand"><span class="pd-sidebar-mark">P</span><span>PRESSDESK</span></div>
 <div class="pd-nav-links">
 <button data-tab="overview" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navOverview">Przegląd</button>
+<button data-tab="events" class="tab py-2.5 flex flex-col items-center gap-1 text-xs">Centrum</button>
 <button data-tab="card" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navCard">Legitymacja</button>
 <button data-tab="acc" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navAcc">Akredytacje</button>
 <button data-tab="fix" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navFix">Terminarz</button>
@@ -75,6 +76,7 @@ tailwind.config = { theme: { extend: { colors: { bg:'var(--pd-bg)', panel:'var(-
 </div>
 </div>
 <section id="v-overview" class="hidden"></section>
+<section id="v-events" class="hidden"></section>
 <section id="v-card" class="hidden"></section>
 <section id="v-acc" class="hidden"></section>
 <section id="v-fix" class="hidden"></section>
@@ -469,7 +471,7 @@ navigator.clipboard.writeText(text).then(function(){toast(t('copied'));},fallbac
 
 function showTab(t){
 tab=t;
-['overview','card','acc','fix','links','team'].forEach(function(k){$('v-'+k).classList.toggle('hidden',k!==t);});
+['overview','events','card','acc','fix','links','team'].forEach(function(k){$('v-'+k).classList.toggle('hidden',k!==t);});
 document.querySelectorAll('.tab').forEach(function(b){
 var on=b.dataset.tab===t;
 b.classList.toggle('text-accent',on);b.classList.toggle('text-mute',!on);
@@ -480,6 +482,7 @@ document.querySelectorAll('.tab').forEach(function(b){b.addEventListener('click'
 
 function render(){
 if(tab==='overview')renderOverview();
+else if(tab==='events')renderEventCenter();
 else if(tab==='card')renderCard();
 else if(tab==='acc')renderAcc();
 else if(tab==='fix')renderFix();
@@ -683,6 +686,7 @@ var TEAMS=[
 {id:'cracovia-ih',name:'Cracovia',sport:'hockey'}];
 var ICONS={football:'⚽',basketball:'🏀',volleyball:'🏐',hockey:'🏒'};
 var fixFilter='all',impEvents=[],impTeam='stal-fb';
+var eventCenterView='calendar',eventCenterMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),selectedEventId=null;
 function teamById(id){return TEAMS.find(function(x){return x.id===id;});}
 function teamLabel(x){return x.name+' ('+t('sp_'+x.sport)+')';}
 function teamIcon(id){var x=teamById(id);return x?'<span class="mr-1.5" title="'+esc(teamLabel(x))+'">'+ICONS[x.sport]+'</span>':'';}
@@ -797,6 +801,75 @@ var notes=[];if(m.venue)notes.push(t('noteVenue')+m.venue);if(m.time)notes.push(
 showTab('acc');openAcc(null,{title:m.title,date:m.date,league:m.league,notes:notes.join('\n'),status:'pending',fixtureId:m.id});
 };
 
+function eventDateKey(value){
+return /^\\d{4}-\\d{2}-\\d{2}$/.test(nz(value))?nz(value):'';
+}
+function eventMonthLabel(date){
+return date.toLocaleDateString('pl-PL',{month:'long',year:'numeric'});
+}
+function eventDateLabel(value){
+var key=eventDateKey(value);if(!key)return 'Termin nieustalony';
+var p=key.split('-').map(Number);
+return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+function eventCard(m,compact){
+var id=esc(m.id),meta=[m.time,m.venue,m.league].filter(Boolean).join(' · ');
+return '<button type="button" onclick="openEventDetails(\\''+id+'\\')" class="pd-event-card w-full text-left rounded-xl border border-line bg-panel p-2.5 hover:border-accent/60 min-w-0">'+
+'<span class="block text-xs font-semibold truncate">'+fixIcon(m)+esc(m.title||'Wydarzenie')+'</span>'+
+(compact?'':'<span class="block text-[11px] text-mute mt-1 break-words">'+esc(meta||'Szczegóły wydarzenia')+'</span>')+'</button>';
+}
+function renderEventCenter(){
+var host=$('v-events');if(!host)return;
+if(selectedEventId){
+var selected=S.fixtures.find(function(x){return x.id===selectedEventId;});
+if(selected){renderEventDetails(selected);return;}
+selectedEventId=null;
+}
+var events=S.fixtures.slice().sort(function(a,b){return (a.when||'9999').localeCompare(b.when||'9999');});
+var month=eventCenterMonth,year=month.getFullYear(),monthIndex=month.getMonth();
+var first=new Date(year,monthIndex,1),offset=(first.getDay()+6)%7;
+var days=new Date(year,monthIndex+1,0).getDate();
+var today=new Date(),todayKey=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+var byDate={};
+events.forEach(function(m){var key=eventDateKey(m.date);if(key){(byDate[key]||(byDate[key]=[])).push(m);}});
+var controls='<div class="flex flex-wrap items-center justify-between gap-3 mb-4">'+
+'<div class="flex items-center gap-2"><button type="button" onclick="changeEventMonth(-1)" class="'+BTN_GHOST+'">‹</button><button type="button" onclick="changeEventMonth(1)" class="'+BTN_GHOST+'">›</button><h2 class="font-semibold capitalize ml-1">'+esc(eventMonthLabel(month))+'</h2><button type="button" onclick="goToEventToday()" class="'+BTN_GHOST+' text-xs">Dzisiaj</button></div>'+
+'<div class="inline-flex rounded-xl border border-line bg-panel p-1"><button type="button" onclick="setEventCenterView(\\'calendar\\')" class="'+(eventCenterView==='calendar'?'bg-panel2 text-accent':'text-mute')+' rounded-lg px-3 py-2 text-sm">Kalendarz</button><button type="button" onclick="setEventCenterView(\\'list\\')" class="'+(eventCenterView==='list'?'bg-panel2 text-accent':'text-mute')+' rounded-lg px-3 py-2 text-sm">Lista</button></div></div>';
+var body='';
+if(eventCenterView==='calendar'){
+var names=['Pon','Wt','Śr','Czw','Pt','Sob','Niedz'];
+var cells='';
+for(var i=0;i<offset;i++)cells+='<div class="pd-calendar-cell is-empty"></div>';
+for(var d=1;d<=days;d++){
+var key=year+'-'+String(monthIndex+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'),items=byDate[key]||[];
+cells+='<div class="pd-calendar-cell '+(key===todayKey?'is-today':'')+'"><div class="flex items-center justify-between mb-2"><span class="text-xs font-semibold '+(key===todayKey?'text-accent':'text-mute')+'">'+d+'</span><span class="text-[10px] text-mute">'+(items.length||'')+'</span></div><div class="space-y-1">'+items.slice(0,3).map(function(m){return eventCard(m,true);}).join('')+(items.length>3?'<span class="block text-[10px] text-mute">+'+(items.length-3)+' więcej</span>':'')+'</div></div>';
+}
+var total=offset+days;for(var j=total;j<Math.ceil(total/7)*7;j++)cells+='<div class="pd-calendar-cell is-empty"></div>';
+body='<div class="pd-calendar-wrap bg-panel border border-line rounded-2xl overflow-hidden"><div class="pd-calendar-grid pd-calendar-head">'+names.map(function(n){return '<div>'+n+'</div>';}).join('')+'</div><div class="pd-calendar-grid">'+cells+'</div></div>';
+}else{
+var monthEvents=events.filter(function(m){return eventDateKey(m.date).slice(0,7)===year+'-'+String(monthIndex+1).padStart(2,'0');});
+body=monthEvents.length?'<div class="space-y-2">'+monthEvents.map(function(m){return '<div class="bg-panel border border-line rounded-2xl p-3 flex items-center gap-3"><div class="w-14 shrink-0 rounded-xl bg-panel2 p-2 text-center"><div class="text-xs text-mute">'+esc((m.date||'').slice(8,10)+'.'+(m.date||'').slice(5,7))+'</div><div class="text-xs font-semibold">'+esc(m.time||'—')+'</div></div><div class="min-w-0 flex-1">'+eventCard(m,false)+'</div><span class="text-mute">›</span></div>';}).join('')+'</div>':'<div class="rounded-2xl border border-dashed border-line p-10 text-center text-sm text-mute">Brak wydarzeń w tym miesiącu.</div>';
+}
+host.innerHTML=heading('Centrum wydarzeń','Wspólny kalendarz i lista wydarzeń redakcji.')+controls+body+
+'<p class="text-xs text-mute mt-4">Dane wydarzeń pochodzą z istniejącego terminarza. Szczegóły zespołu, checklisty, zadań, akredytacji i raportów zostaną podłączone po wdrożeniu bezpiecznej warstwy danych.</p>';
+}
+window.setEventCenterView=function(view){if(view!=='calendar'&&view!=='list')return;eventCenterView=view;renderEventCenter();};
+window.changeEventMonth=function(delta){eventCenterMonth=new Date(eventCenterMonth.getFullYear(),eventCenterMonth.getMonth()+delta,1);renderEventCenter();};
+window.goToEventToday=function(){var n=new Date();eventCenterMonth=new Date(n.getFullYear(),n.getMonth(),1);renderEventCenter();};
+window.openEventDetails=function(id){selectedEventId=id;renderEventCenter();window.scrollTo(0,0);};
+window.closeEventDetails=function(){selectedEventId=null;renderEventCenter();};
+function renderEventDetails(m){
+var host=$('v-events'),eventTitle=esc(m.title||'Wydarzenie');
+function panel(title,body){return '<section class="bg-panel border border-line rounded-2xl p-4"><h2 class="font-semibold mb-3">'+title+'</h2>'+body+'</section>';}
+var info='<dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">'+
+'<div><dt class="text-xs text-mute">Termin</dt><dd class="font-medium mt-1">'+esc(eventDateLabel(m.date))+' '+esc(m.time||'')+'</dd></div>'+
+'<div><dt class="text-xs text-mute">Obiekt</dt><dd class="font-medium mt-1">'+esc(m.venue||'Nie podano')+'</dd></div>'+
+'<div><dt class="text-xs text-mute">Rozgrywki</dt><dd class="font-medium mt-1">'+esc(m.league||'Nie podano')+'</dd></div>'+
+'<div><dt class="text-xs text-mute">Dyscyplina / zespół</dt><dd class="font-medium mt-1">'+esc([m.sport,m.team].filter(Boolean).join(' · ')||'Nie podano')+'</dd></div></dl>';
+var pending='<p class="text-sm text-mute">Ta sekcja zostanie aktywowana po wdrożeniu tabel Centrum wydarzeń. Na tym etapie nie zapisuje jeszcze zmian.</p>';
+host.innerHTML='<div class="mb-5"><button type="button" onclick="closeEventDetails()" class="text-sm text-accent mb-4">← Wróć do kalendarza</button><div class="pd-panel-kicker">CENTRUM WYDARZEŃ / SZCZEGÓŁY</div><h1 class="text-3xl font-semibold">'+eventTitle+'</h1><p class="text-sm text-mute mt-2">'+esc([m.league,m.venue].filter(Boolean).join(' · '))+'</p></div>'+
+'<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">'+panel('Informacje',info)+panel('Zespół',pending)+panel('Przygotowanie · checklista',pending)+panel('Akredytacje',pending)+panel('Raport po wydarzeniu',pending)+'</div>';
+}
 function renderLinks(){
 var tiles=S.links.map(function(l){
 var has=!!l.url,host='';
