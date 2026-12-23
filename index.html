@@ -302,6 +302,7 @@ try{localStorage.setItem(localStorageKey(),JSON.stringify(Object.assign({},S,{ca
 return false;
 }
 }
+function canEditWorkspace(){return !activeWorkspace||['owner','admin','editor'].indexOf(activeRole)>=0;}
 function save(){
 saveLocal();
 if(!ready)return true;
@@ -352,8 +353,6 @@ await syncCollection('user_accreditations','user_id',currentUser.id,snapshot.acc
 if(activeWorkspace&&activeRole&&['owner','admin','editor'].indexOf(activeRole)>=0){
 await syncCollection('workspace_fixtures','workspace_id',activeWorkspace.id,snapshot.fixtures||[]);
 await syncCollection('workspace_links','workspace_id',activeWorkspace.id,snapshot.links||[]);
-}else if(activeWorkspace){
-throw new Error('To konto ma uprawnienia tylko do odczytu w tym workspace.');
 }
 }
 async function flushSave(){
@@ -701,6 +700,7 @@ var any=impEvents.some(function(e){return !e.dup&&!e.on;});
 impEvents.forEach(function(e){if(!e.dup)e.on=any;});renderImpPreview();
 };
 window.addImport=function(){
+if(!canEditWorkspace()){toast('Brak uprawnień do edycji terminarza.');return;}
 var sel2=document.querySelector('#modalBox [name=impTeam]');
 impTeam=sel2?sel2.value:impTeam;
 var pick=impEvents.filter(function(e){return e.on&&!e.dup;});
@@ -726,6 +726,7 @@ $('v-fix').innerHTML=heading(t('fixTitle'),t('fixSub'))+fixTools()+
 (list.length?'<div class="bg-panel border border-line rounded-2xl px-4 overflow-x-auto"><table class="w-full"><tbody>'+rows+'</tbody></table></div>':'<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">'+t('fixEmpty')+'</div>');
 }
 window.openFix=function(id){
+if(!canEditWorkspace()){toast('Workspace jest tylko do odczytu.');return;}
 var m=id?S.fixtures.find(function(x){return x.id===id;}):null;var v=m||{};
 openModal(modalHead(m?t('editFix'):t('newFix'))+
 '<form onsubmit="saveFix(event,\''+(m?m.id:'')+'\')" class="space-y-3.5">'+
@@ -738,7 +739,7 @@ field(t('lblSide'),sel('side',[{v:'',l:'—'},{v:'home',l:t('sideHome')},{v:'awa
 '<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">'+t('cancel')+'</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">'+t('save')+'</button></div></form>');
 };
 window.saveFix=function(e,id){
-e.preventDefault();var f=new FormData(e.target);
+e.preventDefault();if(!canEditWorkspace()){toast('Brak uprawnień do edycji terminarza.');return;}var f=new FormData(e.target);
 var title=nz(f.get('title')),date=nz(f.get('date')),time=nz(f.get('time')).slice(0,5);
 if(!title){toast(t('errTitle'));return;}
 if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast(t('errDate'));return;}
@@ -750,7 +751,7 @@ var data={title:title,date:date,time:time,when:date+(time?'T'+time:''),venue:nz(
 if(m)Object.assign(m,data);else S.fixtures.push(buildFix(data));
 save();closeModal();renderFix();toast(t('savedFix'));
 };
-window.delFix=function(id){if(!confirm(t('delFixQ')))return;S.fixtures=S.fixtures.filter(function(x){return x.id!==id;});save();renderFix();};
+window.delFix=function(id){if(!canEditWorkspace()){toast('Brak uprawnień do edycji terminarza.');return;}if(!confirm(t('delFixQ')))return;S.fixtures=S.fixtures.filter(function(x){return x.id!==id;});save();renderFix();};
 window.applyFor=function(id){
 var m=S.fixtures.find(function(x){return x.id===id;});if(!m)return;
 var notes=[];if(m.venue)notes.push(t('noteVenue')+m.venue);if(m.time)notes.push(t('noteStart')+m.time);
@@ -776,6 +777,7 @@ $('v-links').innerHTML=heading(t('linksTitle'),t('linksSub'),'<button onclick="o
 }
 window.$=$;
 window.openLink=function(id){
+if(!canEditWorkspace()){toast('Workspace jest tylko do odczytu.');return;}
 var l=id?S.links.find(function(x){return x.id===id;}):null;var v=l||{};
 openModal(modalHead(l?t('editLink'):t('newLink'))+
 '<form onsubmit="saveLink(event,\''+(l?l.id:'')+'\')" class="space-y-3.5">'+
@@ -784,7 +786,7 @@ field(t('lblUrl'),'<input name="url" type="text" inputmode="url" autocapitalize=
 '<div class="flex gap-2 pt-1"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+'flex-1">'+t('cancel')+'</button><button type="submit" class="'+BTN_PRIMARY+'flex-1">'+t('save')+'</button></div></form>');
 };
 window.saveLink=function(e,id){
-e.preventDefault();var f=new FormData(e.target),name=nz(f.get('name')),url=nz(f.get('url'));
+e.preventDefault();if(!canEditWorkspace()){toast('Brak uprawnień do edycji linków.');return;}var f=new FormData(e.target),name=nz(f.get('name')),url=nz(f.get('url'));
 if(!name){toast(t('errName'));return;}
 if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
 if(url){try{var parsed=new URL(url);if(parsed.protocol!=='http:'&&parsed.protocol!=='https:')throw new Error('protocol');}catch(err){toast(t('errUrl'));return;}}
@@ -792,7 +794,7 @@ if(id){var l=S.links.find(function(x){return x.id===id;});if(!l){toast(t('errNot
 else S.links.push({id:uniqueId('l_',S.links),name:name,url:url});
 save();closeModal();renderLinks();
 };
-window.delLink=function(id){var l0=S.links.find(function(x){return x.id===id;});if(!l0||l0.builtin)return;if(!confirm(t('delLinkQ')))return;S.links=S.links.filter(function(x){return x.id!==id;});save();renderLinks();};
+window.delLink=function(id){if(!canEditWorkspace()){toast('Brak uprawnień do edycji linków.');return;}var l0=S.links.find(function(x){return x.id===id;});if(!l0||l0.builtin)return;if(!confirm(t('delLinkQ')))return;S.links=S.links.filter(function(x){return x.id!==id;});save();renderLinks();};
 
 window.exportDb=function(){
 var blob=new Blob([JSON.stringify({app:'press-hub',version:1,exported:new Date().toISOString(),data:S},null,2)],{type:'application/json'});
@@ -882,7 +884,7 @@ localStorage.setItem('pressdesk.activeWorkspace.'+currentUser.id,id);
 ready=false;cloudOk=false;
 try{
 S=await loadFromSupabase();cloudOk=true;ready=true;
-$('headerEditorial').textContent=activeWorkspace.name;
+renderWorkspaceHeader();
 showTab(tab);
 }catch(err){ready=true;cloudOk=false;reportErr('loadCloudFail',err);}
 };
@@ -893,7 +895,7 @@ $('headerEditorial').innerHTML='<select aria-label="Aktywny workspace" onchange=
 }
 window.logout=async function(){
 try{await flushSave();}catch(e){}
-ready=false;cloudOk=false;await supabase.auth.signOut();currentUser=null;
+ready=false;cloudOk=false;await supabase.auth.signOut();currentUser=null;activeWorkspace=null;activeRole=null;availableWorkspaces=[];profileRow=null;
 $('nav').classList.add('hidden');$('appMain').classList.add('hidden');
 $('authGate').classList.remove('hidden');$('authPassword').value='';
 setAuthMode('login');
