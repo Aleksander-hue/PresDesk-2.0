@@ -374,9 +374,50 @@ begin
 end;
 $function$;
 
+-- Expose only the member display name and workspace role to workspace peers.
+-- Profiles remain private; this function never returns card numbers or image paths.
+create or replace function private.get_workspace_event_member_directory(
+  _workspace_id uuid
+)
+returns table(member_user_id uuid, display_name text, workspace_role text)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+begin
+  if (select auth.uid()) is null
+     or not private.is_workspace_member(_workspace_id) then
+    raise exception 'Workspace membership required' using errcode = '42501';
+  end if;
+
+  return query
+  select
+    wm.user_id,
+    coalesce(nullif(pg_catalog.btrim(p.full_name), ''), 'Członek redakcji') as display_name,
+    wm.role
+  from public.workspace_members wm
+  left join public.profiles p on p.id = wm.user_id
+  where wm.workspace_id = _workspace_id
+  order by pg_catalog.lower(coalesce(nullif(pg_catalog.btrim(p.full_name), ''), 'Członek redakcji'));
+end;
+$function$;
+
 -- Used by the existing full-collection sync to avoid deleting events which
 -- already have dependent editorial data. Deletion of such events must be an
 -- explicit, separate operation after the user confirms the consequences.
+create or replace function public.get_workspace_event_member_directory(
+  _workspace_id uuid
+)
+returns table(member_user_id uuid, display_name text, workspace_role text)
+language sql
+stable
+security invoker
+set search_path = ''
+as $function$
+  select * from private.get_workspace_event_member_directory(_workspace_id);
+$function$;
+
 create or replace function public.get_workspace_event_fixture_keys_in_use(
   _workspace_id uuid,
   _fixture_keys text[]
@@ -732,6 +773,12 @@ grant usage on schema private to authenticated;
 
 revoke all on function private.set_event_updated_at() from public, anon, authenticated;
 revoke all on function private.set_event_checklist_completion() from public, anon, authenticated;
+
+revoke all on function private.get_workspace_event_member_directory(uuid) from public, anon, authenticated;
+grant execute on function private.get_workspace_event_member_directory(uuid) to authenticated;
+
+revoke all on function public.get_workspace_event_member_directory(uuid) from public, anon, authenticated;
+grant execute on function public.get_workspace_event_member_directory(uuid) to authenticated;
 
 revoke all on function private.initialize_workspace_event_checklist(uuid, text) from public, anon, authenticated;
 grant execute on function private.initialize_workspace_event_checklist(uuid, text) to authenticated;
