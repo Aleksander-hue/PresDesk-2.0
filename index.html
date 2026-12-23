@@ -1009,11 +1009,23 @@ e.preventDefault();if(!canEditWorkspace())return toast('Brak uprawnień.');
 var f=new FormData(e.target),due=nz(f.get('due_at'));
 try{var r=await supabase.from('workspace_event_tasks').insert({workspace_id:activeWorkspace.id,fixture_key:selectedEventId,title:nz(f.get('title')),description:nz(f.get('description'))||null,assigned_to:nz(f.get('assigned_to'))||null,due_at:due?new Date(due).toISOString():null,priority:nz(f.get('priority'))||'normal',status:'todo'});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
 };
-window.editEventTask=async function(id){
+window.editEventTask=function(id){
 if(!canEditWorkspace())return;var task=eventDetailsData.tasks.find(function(x){return x.id===id;});if(!task)return;
-var title=prompt('Tytuł zadania:',task.title);if(title===null)return;title=nz(title);if(!title)return toast('Tytuł nie może być pusty.');
-var description=prompt('Opis zadania:',task.description||'');if(description===null)return;
-try{var r=await supabase.rpc('update_workspace_event_task',{_task_id:id,_title:title,_description:nz(description)||null,_assigned_to:task.assigned_to,_due_at:task.due_at,_priority:task.priority,_status:task.status});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+var members=[{v:'',l:'Bez przypisania'}].concat((eventDetailsData.members||[]).map(function(m){return {v:m.member_user_id,l:m.display_name};}));
+var due=task.due_at?new Date(new Date(task.due_at).getTime()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'';
+openModal(modalHead('Edytuj zadanie')+'<form onsubmit="saveEventTask(event,\''+esc(id)+'\')" class="space-y-3">'+
+field('Tytuł','<input name="title" required maxlength="240" value="'+esc(task.title)+'" class="'+INPUT+'">')+
+field('Opis','<textarea name="description" rows="3" maxlength="5000" class="'+INPUT+'">'+esc(task.description||'')+'</textarea>')+
+field('Osoba odpowiedzialna',sel('assigned_to',members,task.assigned_to||''))+
+field('Termin','<input name="due_at" type="datetime-local" value="'+esc(due)+'" class="'+INPUT+'">')+
+field('Priorytet',sel('priority',[{v:'low',l:'Niski'},{v:'normal',l:'Normalny'},{v:'high',l:'Wysoki'}],task.priority))+
+field('Status',sel('status',[{v:'todo',l:'Do zrobienia'},{v:'in_progress',l:'W trakcie'},{v:'done',l:'Zakończone'}],task.status))+
+'<div class="flex gap-2 pt-2"><button type="button" onclick="closeModal()" class="'+BTN_GHOST+' flex-1">Anuluj</button><button type="submit" class="'+BTN_PRIMARY+' flex-1">Zapisz zmiany</button></div></form>');
+};
+window.saveEventTask=async function(e,id){
+e.preventDefault();if(!canEditWorkspace())return;
+var f=new FormData(e.target),due=nz(f.get('due_at'));
+try{var r=await supabase.rpc('update_workspace_event_task',{_task_id:id,_title:nz(f.get('title')),_description:nz(f.get('description'))||null,_assigned_to:nz(f.get('assigned_to'))||null,_due_at:due?new Date(due).toISOString():null,_priority:nz(f.get('priority')),_status:nz(f.get('status'))});if(r.error)throw r.error;closeModal();await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
 };
 window.deleteEventTask=async function(id){
 if(!canEditWorkspace()||!confirm('Usunąć zadanie?'))return;
