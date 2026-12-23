@@ -506,8 +506,9 @@ var st=STATUS[a.status]||STATUS.pending;
 return '<button type="button" onclick="showTab(\'acc\')" class="w-full flex items-center justify-between gap-3 text-left p-3 border-b border-line last:border-0"><span class="min-w-0"><span class="block text-sm font-medium break-words">'+esc(a.title)+'</span><span class="block text-xs text-mute mt-0.5">'+fmtDate(a.date)+'</span></span><span class="text-xs rounded-full border px-2.5 py-1 '+st.badge+'">'+st.label+'</span></button>';
 }).join('');
 var quick=S.links.slice(0,4).map(function(l){
-var host='';try{host=new URL(l.url).hostname.replace(/^www\./,'');}catch(e){}
-return '<a '+(l.url?'href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer"':'href="#" onclick="event.preventDefault();showTab(\'links\')"')+' class="bg-panel border border-line rounded-xl p-3 min-w-0"><span class="block text-sm font-medium truncate">'+esc(l.name)+'</span><span class="block text-xs text-mute truncate mt-1">'+esc(host||t('setUrl'))+'</span></a>';
+var safeUrl='',host='';
+try{var parsed=new URL(l.url);if(parsed.protocol==='http:'||parsed.protocol==='https:'){safeUrl=parsed.href;host=parsed.hostname.replace(/^www\./,'');}}catch(e){}
+return '<a '+(safeUrl?'href="'+esc(safeUrl)+'" target="_blank" rel="noopener noreferrer"':'href="#" onclick="event.preventDefault();showTab(\'links\')"')+' class="bg-panel border border-line rounded-xl p-3 min-w-0"><span class="block text-sm font-medium truncate">'+esc(l.name)+'</span><span class="block text-xs text-mute truncate mt-1">'+esc(host||t('setUrl'))+'</span></a>';
 }).join('');
 $('v-overview').innerHTML=heading(t('overviewTitle'),t('overviewSub'))+
 '<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-6">'+
