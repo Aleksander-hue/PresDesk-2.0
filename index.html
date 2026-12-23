@@ -54,6 +54,7 @@ tailwind.config = { theme: { extend: { colors: { bg:'var(--pd-bg)', panel:'var(-
 <nav id="nav" class="hidden pd-sidebar fixed inset-y-0 left-0 z-40 bg-panel border-r border-line safe-b">
 <div class="pd-sidebar-brand"><span class="pd-sidebar-mark">P</span><span>PRESSDESK</span></div>
 <div class="pd-nav-links">
+<button data-tab="overview" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navOverview">Przegląd</button>
 <button data-tab="card" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navCard">Legitymacja</button>
 <button data-tab="acc" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navAcc">Akredytacje</button>
 <button data-tab="fix" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navFix">Terminarz</button>
@@ -72,6 +73,7 @@ tailwind.config = { theme: { extend: { colors: { bg:'var(--pd-bg)', panel:'var(-
 <button onclick="logout()" class="rounded-xl px-3 py-2 text-xs bg-panel2 border border-line" data-i18n="logout">Wyloguj</button>
 </div>
 </div>
+<section id="v-overview" class="hidden"></section>
 <section id="v-card" class="hidden"></section>
 <section id="v-acc" class="hidden"></section>
 <section id="v-fix" class="hidden"></section>
@@ -228,7 +230,7 @@ var S=defaults();
 var LANG_KEY='presdesk_lang';
 var translations={
 pl:{title:"PressDesk – workspace redakcji",authSub:"Zaloguj się, aby przejść do panelu akredytacji.",authLogin:"Zaloguj się",authCreate:"Utwórz konto",authRegister:"Zarejestruj się",noAccount:"Nie masz konta?",haveAccount:"Masz już konto?",password:"Hasło",emailPh:"adres@email.pl",passPh:"Minimum 6 znaków",editorial:"Redakcja",otherFreelance:"Inna / Freelance",edPh:"Wpisz nazwę redakcji",edErr:"Wpisz nazwę redakcji.",authFail:"Nie udało się wykonać operacji.",accCreated:"Konto utworzone. Potwierdź adres e-mail, a następnie zaloguj się.",
-navCard:"Legitymacja",navAcc:"Akredytacje",navFix:"Terminarz",navLinks:"Linki",loggedAs:"Zalogowano jako",profile:"Profil",logout:"Wyloguj",close:"Zamknij",cardAlt:"Legitymacja prasowa",
+navOverview:"Przegląd",overviewTitle:"Przegląd",overviewSub:"Najważniejsze informacje z Twojego newsroomu.",statAcc:"Akredytacje",statPending:"Oczekujące",statFixtures:"Nadchodzące mecze",statLinks:"Linki redakcji",upcomingTitle:"Najbliższe wydarzenia",quickTitle:"Szybki dostęp",recentAccTitle:"Ostatnie akredytacje",emptyUpcoming:"Brak nadchodzących wydarzeń w terminarzu.",emptyAcc:"Brak akredytacji do wyświetlenia.",openSchedule:"Otwórz terminarz",openAcc:"Otwórz akredytacje",navCard:"Legitymacja",navAcc:"Akredytacje",navFix:"Terminarz",navLinks:"Linki",loggedAs:"Zalogowano jako",profile:"Profil",logout:"Wyloguj",close:"Zamknij",cardAlt:"Legitymacja prasowa",
 saveLocalFail:"Nie udało się zapisać lokalnej kopii",saveCloudFail:"Błąd zapisu w Supabase",loadCloudFail:"Nie udało się wczytać danych z Supabase. Uruchomiono lokalną kopię danych.",
 stPending:"Oczekująca",stAccepted:"Przyjęta",stRejected:"Odrzucona",fAll:"Wszystkie",fAccepted:"Przyjęte",fPending:"Oczekujące",fRejected:"Odrzucone",sysOther:"Inne",
 noDate:"Bez daty",copied:"Skopiowano",fieldEmpty:"Pole jest puste",copyFail:"Nie udało się skopiować",
@@ -240,7 +242,7 @@ fixTitle:"Terminarz",fixSub:"Mecze drużyn, które śledzisz",addFix:"+ Dodaj me
 linksTitle:"Linki",linksSub:"Panele logowania i strony prasowe klubów",addLink:"+ Dodaj link",setUrl:"Ustaw adres URL",editLink:"Edytuj link",newLink:"Nowy link",lblLinkName:"Nazwa",lblUrl:"Adres URL",delLinkQ:"Usunąć ten link?",backup:"Kopia zapasowa",backupTxt:"Dane synchronizują się z Supabase. Eksportuj plik JSON jako dodatkową kopię zapasową.",exportBtn:"Eksportuj",importBtn:"Importuj",exported:"Wyeksportowano bazę",importQ:"Import zastąpi wszystkie obecne dane. Kontynuować?",imported:"Zaimportowano dane",badFile:"Nieprawidłowy plik kopii zapasowej",
 impBtn:"Importuj terminarz (.ics)",impTitle:"Import terminarza",lblClub:"Moja drużyna",noTeam:"— brak —",impFile:"Plik .ics",impPaste:"Albo wklej tekst kalendarza .ics",impParse:"Wczytaj mecze",impNone:"Nie znaleziono żadnych meczów w tym kalendarzu.",impFound:"Znaleziono meczów: {n}",impDup:"Już w terminarzu",impAddBtn:"Dodaj do terminarza",impAdded:"Dodano meczów: {n}",impNothing:"Nie zaznaczono żadnych meczów",impAll:"Zaznacz / odznacz wszystkie",impHint:"Odznacz mecze wyjazdowe, których nie chcesz dodawać.",impReadFail:"Nie udało się odczytać pliku",sp_football:"piłka nożna",sp_basketball:"koszykówka",sp_volleyball:"siatkówka",sp_hockey:"hokej",errTitle:"Podaj nazwę wydarzenia",errDate:"Podaj datę",errName:"Podaj nazwę",errUrl:"Nieprawidłowy adres URL",errNotFound:"Nie znaleziono wpisu – odśwież aplikację",syncOffline:"Brak synchronizacji z Supabase – zmiany tylko lokalnie. Odśwież stronę.",syncNoRow:"zapis nie zwrócił wiersza (sprawdź uprawnienia RLS)",awayTag:"wyjazd",lblMatch:"Mecz",lblTime:"Godzina",lblSide:"Gospodarz / gość",sideHome:"U siebie",sideAway:"Wyjazd",profTitle:"Ustawienia profilu",lblCustomEd:"Własna nazwa redakcji",emailLbl:"Adres e-mail: ",profFail:"Nie udało się zapisać profilu",profSaved:"Zapisano profil"},
 en:{title:"PressDesk – newsroom workspace",authSub:"Log in to open your accreditation dashboard.",authLogin:"Log in",authCreate:"Create account",authRegister:"Sign up",noAccount:"Don't have an account?",haveAccount:"Already have an account?",password:"Password",emailPh:"name@email.com",passPh:"At least 6 characters",editorial:"Outlet",otherFreelance:"Other / Freelance",edPh:"Enter outlet name",edErr:"Enter the outlet name.",authFail:"The operation failed.",accCreated:"Account created. Confirm your email address, then log in.",
-navCard:"Press card",navAcc:"Accreditations",navFix:"Schedule",navLinks:"Links",loggedAs:"Logged in as",profile:"Profile",logout:"Log out",close:"Close",cardAlt:"Press card",
+navOverview:"Overview",overviewTitle:"Overview",overviewSub:"The essentials from your newsroom.",statAcc:"Accreditations",statPending:"Pending",statFixtures:"Upcoming fixtures",statLinks:"Newsroom links",upcomingTitle:"Upcoming events",quickTitle:"Quick access",recentAccTitle:"Recent accreditations",emptyUpcoming:"No upcoming events in your schedule.",emptyAcc:"No accreditations to show.",openSchedule:"Open schedule",openAcc:"Open accreditations",navCard:"Press card",navAcc:"Accreditations",navFix:"Schedule",navLinks:"Links",loggedAs:"Logged in as",profile:"Profile",logout:"Log out",close:"Close",cardAlt:"Press card",
 saveLocalFail:"Could not save the local copy",saveCloudFail:"Supabase save error",loadCloudFail:"Local mode: cloud sync is disabled during the PressDesk migration.",
 stPending:"Pending",stAccepted:"Accepted",stRejected:"Rejected",fAll:"All",fAccepted:"Accepted",fPending:"Pending",fRejected:"Rejected",sysOther:"Other",
 noDate:"No date",copied:"Copied",fieldEmpty:"The field is empty",copyFail:"Could not copy",
@@ -465,7 +467,7 @@ navigator.clipboard.writeText(text).then(function(){toast(t('copied'));},fallbac
 
 function showTab(t){
 tab=t;
-['card','acc','fix','links'].forEach(function(k){$('v-'+k).classList.toggle('hidden',k!==t);});
+['overview','card','acc','fix','links'].forEach(function(k){$('v-'+k).classList.toggle('hidden',k!==t);});
 document.querySelectorAll('.tab').forEach(function(b){
 var on=b.dataset.tab===t;
 b.classList.toggle('text-accent',on);b.classList.toggle('text-mute',!on);
@@ -475,7 +477,8 @@ render();window.scrollTo(0,0);
 document.querySelectorAll('.tab').forEach(function(b){b.addEventListener('click',function(){showTab(b.dataset.tab);});});
 
 function render(){
-if(tab==='card')renderCard();
+if(tab==='overview')renderOverview();
+else if(tab==='card')renderCard();
 else if(tab==='acc')renderAcc();
 else if(tab==='fix')renderFix();
 else renderLinks();
@@ -485,6 +488,38 @@ function heading(title,sub,action){
 return '<div class="flex items-end justify-between gap-3 mb-5"><div><h1 class="text-2xl font-semibold tracking-tight">'+title+'</h1>'+
 (sub?'<p class="text-sm text-mute mt-0.5">'+sub+'</p>':'')+'</div>'+(action||'')+'</div>';
 }
+
+function renderOverview(){
+var now=new Date(),today=now.toISOString().slice(0,10);
+var upcoming=S.fixtures.filter(function(m){return m.date&&m.date>=today;}).sort(function(a,b){return (a.when||'').localeCompare(b.when||'');}).slice(0,5);
+var pending=S.accreds.filter(function(a){return a.status==='pending';}).length;
+var recent=S.accreds.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'');}).slice(0,3);
+function stat(label,value,detail,tabName){
+return '<button type="button" onclick="showTab(\\''+tabName+'\\')" class="text-left bg-panel border border-line rounded-2xl p-4 hover:border-accent/50"><div class="text-xs text-mute">'+label+'</div><div class="text-3xl font-semibold tracking-tight mt-2">'+value+'</div><div class="text-xs text-mute mt-1">'+detail+'</div></button>';
+}
+var eventRows=upcoming.map(function(m){
+return '<button type="button" onclick="showTab(\\'fix\\')" class="w-full flex items-center gap-3 text-left p-3 border-b border-line last:border-0"><div class="w-12 shrink-0 text-center rounded-xl bg-panel2 py-2"><div class="text-xs text-mute">'+esc((m.date||'').slice(8,10)+'.'+(m.date||'').slice(5,7))+'</div><div class="text-[10px] text-mute">'+esc(m.time||'')+'</div></div><div class="min-w-0 flex-1"><div class="font-medium text-sm break-words">'+fixIcon(m)+esc(m.title)+'</div><div class="text-xs text-mute mt-0.5">'+esc([m.league,m.venue].filter(Boolean).join(' • '))+'</div></div><span class="text-mute">›</span></button>';
+}).join('');
+var recentRows=recent.map(function(a){
+var st=STATUS[a.status]||STATUS.pending;
+return '<button type="button" onclick="showTab(\\'acc\\')" class="w-full flex items-center justify-between gap-3 text-left p-3 border-b border-line last:border-0"><span class="min-w-0"><span class="block text-sm font-medium break-words">'+esc(a.title)+'</span><span class="block text-xs text-mute mt-0.5">'+fmtDate(a.date)+'</span></span><span class="text-xs rounded-full border px-2.5 py-1 '+st.badge+'">'+st.label+'</span></button>';
+}).join('');
+var quick=S.links.slice(0,4).map(function(l){
+var host='';try{host=new URL(l.url).hostname.replace(/^www\\./,'');}catch(e){}
+return '<a '+(l.url?'href="'+esc(l.url)+'" target="_blank" rel="noopener noreferrer"':'href="#" onclick="event.preventDefault();showTab(\\'links\\')"')+' class="bg-panel border border-line rounded-xl p-3 min-w-0"><span class="block text-sm font-medium truncate">'+esc(l.name)+'</span><span class="block text-xs text-mute truncate mt-1">'+esc(host||t('setUrl'))+'</span></a>';
+}).join('');
+$('v-overview').innerHTML=heading(t('overviewTitle'),t('overviewSub'))+
+'<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-6">'+
+stat(t('statAcc'),S.accreds.length,t('openAcc'),'acc')+
+stat(t('statPending'),pending,t('statPending'),'acc')+
+stat(t('statFixtures'),upcoming.length,t('openSchedule'),'fix')+
+stat(t('statLinks'),S.links.length,t('quickTitle'),'links')+'</div>'+
+'<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">'+
+'<section class="bg-panel border border-line rounded-2xl overflow-hidden"><div class="flex items-center justify-between gap-3 p-4 border-b border-line"><h2 class="font-semibold">'+t('upcomingTitle')+'</h2><button onclick="showTab(\\'fix\\')" class="text-xs text-accent">'+t('openSchedule')+'</button></div>'+(eventRows||'<p class="p-5 text-sm text-mute">'+t('emptyUpcoming')+'</p>')+'</section>'+
+'<section class="bg-panel border border-line rounded-2xl overflow-hidden"><div class="flex items-center justify-between gap-3 p-4 border-b border-line"><h2 class="font-semibold">'+t('recentAccTitle')+'</h2><button onclick="showTab(\\'acc\\')" class="text-xs text-accent">'+t('openAcc')+'</button></div>'+(recentRows||'<p class="p-5 text-sm text-mute">'+t('emptyAcc')+'</p>')+'</section></div>'+
+'<section class="mt-4"><h2 class="font-semibold mb-3">'+t('quickTitle')+'</h2><div class="grid grid-cols-2 md:grid-cols-4 gap-3">'+(quick||'')+'</div></section>';
+}
+window.showTab=showTab;
 
 function renderCard(){
 var c=S.card;
@@ -872,7 +907,7 @@ catch(err){reportErr('loadCloudFail',err);S=loadLocal();}
 ready=true;
 if(activeWorkspace)renderWorkspaceHeader();else $('headerEditorial').textContent=editorialFromMeta(user.user_metadata||{});
 if(activeWorkspace&&['owner','admin','editor'].indexOf(activeRole)<0)toast('Workspace w trybie tylko do odczytu.',5000);
-showTab('card');
+showTab('overview');
 }
 
 window.switchWorkspace=async function(id){
