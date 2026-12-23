@@ -186,14 +186,22 @@ security invoker
 set search_path = ''
 as $function$
 begin
-  if new.is_completed then
-    if tg_op = 'INSERT' or old.is_completed is distinct from new.is_completed then
+  if tg_op = 'INSERT' then
+    if new.is_completed then
       new.completed_by := (select auth.uid());
       new.completed_at := pg_catalog.now();
+    else
+      new.completed_by := null;
+      new.completed_at := null;
     end if;
-  else
-    new.completed_by := null;
-    new.completed_at := null;
+  elsif new.is_completed is distinct from old.is_completed then
+    if new.is_completed then
+      new.completed_by := (select auth.uid());
+      new.completed_at := pg_catalog.now();
+    else
+      new.completed_by := null;
+      new.completed_at := null;
+    end if;
   end if;
   return new;
 end;
