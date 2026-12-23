@@ -33,7 +33,7 @@ Before migrating legacy content:
 
 ## Frontend integration still required
 
-The current `index.html` still implements the old `app_data(id=1)` API. It must not be deployed against the locked legacy table until refactored to:
+The feature branch `index.html` now scopes browser-local data by authenticated user and removes calls to the legacy `app_data` API. Cloud synchronization is deliberately paused in this interim version. It is not yet a complete integration with the new tables and must not be merged as the final frontend until refactored to:
 - load/save `profiles` and `user_accreditations` by `auth.uid()`;
 - resolve the active workspace from `workspace_members`;
 - load/save `workspace_fixtures` and `workspace_links` by `workspace_id`;
