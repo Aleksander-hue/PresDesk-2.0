@@ -89,16 +89,16 @@ select is(
 );
 
 select results_eq(
-  $select display_name from public.get_workspace_event_member_directory(
+  $$select display_name from public.get_workspace_event_member_directory(
       '20000000-0000-4000-8000-000000000001'
-    ) order by display_name$,
+    ) order by display_name$$,
   array['Member Photographer', 'Owner Editor']::text[],
   'member directory exposes only workspace member display names'
 );
 
 select is_empty(
-  $select card_number from public.profiles
-      where id = '10000000-0000-4000-8000-000000000001'$,
+  $$select card_number from public.profiles
+      where id = '10000000-0000-4000-8000-000000000001'$$,
   'member cannot read another members private press card number'
 );
 
@@ -228,14 +228,14 @@ select is_empty(
 );
 
 select is_empty(
-  $select * from public.workspace_event_accreditation_shares$,
+  $$select * from public.workspace_event_accreditation_shares$$,
   'non-member cannot read shared accreditation status'
 );
 
 select throws_ok(
-  $select * from public.get_workspace_event_member_directory(
+  $$select * from public.get_workspace_event_member_directory(
       '20000000-0000-4000-8000-000000000001'
-  )$,
+  )$$,
   '42501', null,
   'non-member cannot access workspace member directory'
 );
