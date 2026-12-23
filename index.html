@@ -769,7 +769,7 @@ impTeam=sel2?sel2.value:impTeam;
 var pick=impEvents.filter(function(e){return e.on&&!e.dup;});
 if(!pick.length){toast(t('impNothing'));return;}
 pick.forEach(function(e){S.fixtures.push(buildFix({title:e.summary,when:e.when,venue:e.venue,teamId:impTeam}));});
-save();closeModal();fixFilter='all';
+save();closeModal();fixFilter='all';renderEventCenter();
 if(tab!=='fix')showTab('fix');else renderFix();
 toast(t('impAdded').replace('{n}',pick.length));
 };
@@ -813,7 +813,7 @@ if(id&&!m){toast(t('errNotFound'));return;}
 var data={title:title,date:date,time:time,when:date+(time?'T'+time:''),venue:nz(f.get('venue')),league:nz(f.get('league')),teamId:teamId,team:tm?tm.name:(m&&!m.teamId?m.team||'':''),sport:tm?tm.sport:(m&&!m.teamId?m.sport||'':''),isHome:side==='home'?true:(side==='away'?false:null)};
 var newFixtureKey='';
 if(m)Object.assign(m,data);else{var createdFixture=buildFix(data);S.fixtures.push(createdFixture);newFixtureKey=createdFixture.id;}
-var saveQueued=save();closeModal();renderFix();
+var saveQueued=save();closeModal();renderFix();renderEventCenter();
 if(!saveQueued||!ready||!cloudOk){toast('Wydarzenie zapisano lokalnie. Synchronizacja nastąpi po odzyskaniu połączenia.',5000);return;}
 var persisted=await flushSave();
 if(!persisted){toast('Wydarzenie zapisano lokalnie. Synchronizacja wymaga ponowienia.',5000);return;}
@@ -825,7 +825,7 @@ toast('Dodano wydarzenie i standardową checklistę.');
 }catch(err){toast('Wydarzenie zapisano, ale nie udało się utworzyć checklisty: '+errText(err),9000);}
 }else toast(t('savedFix'));
 };
-window.delFix=function(id){if(!canEditWorkspace()){toast('Brak uprawnień do edycji terminarza.');return;}if(!confirm(t('delFixQ')))return;S.fixtures=S.fixtures.filter(function(x){return x.id!==id;});save();renderFix();};
+window.delFix=function(id){if(!canEditWorkspace()){toast('Brak uprawnień do edycji terminarza.');return;}if(!confirm(t('delFixQ')))return;S.fixtures=S.fixtures.filter(function(x){return x.id!==id;});save();renderFix();renderEventCenter();};
 window.applyFor=function(id){
 var m=S.fixtures.find(function(x){return x.id===id;});if(!m)return;
 var notes=[];if(m.venue)notes.push(t('noteVenue')+m.venue);if(m.time)notes.push(t('noteStart')+m.time);
@@ -881,8 +881,7 @@ body='<div class="pd-calendar-wrap bg-panel border border-line rounded-2xl overf
 var monthEvents=events.filter(function(m){return eventDateKey(m.date).slice(0,7)===year+'-'+String(monthIndex+1).padStart(2,'0');});
 body=monthEvents.length?'<div class="space-y-2">'+monthEvents.map(function(m){return '<div class="bg-panel border border-line rounded-2xl p-3 flex items-center gap-3"><div class="w-14 shrink-0 rounded-xl bg-panel2 p-2 text-center"><div class="text-xs text-mute">'+esc((m.date||'').slice(8,10)+'.'+(m.date||'').slice(5,7))+'</div><div class="text-xs font-semibold">'+esc(m.time||'—')+'</div></div><div class="min-w-0 flex-1">'+eventCard(m,false)+'</div><span class="text-mute">›</span></div>';}).join('')+'</div>':'<div class="rounded-2xl border border-dashed border-line p-10 text-center text-sm text-mute">Brak wydarzeń w tym miesiącu.</div>';
 }
-host.innerHTML=heading('Centrum wydarzeń','Wspólny kalendarz i lista wydarzeń redakcji.')+controls+body+
-'<p class="text-xs text-mute mt-4">Dane wydarzeń pochodzą z istniejącego terminarza. Szczegóły zespołu, checklisty, zadań, akredytacji i raportów zostaną podłączone po wdrożeniu bezpiecznej warstwy danych.</p>';
+host.innerHTML=heading('Centrum wydarzeń','Wspólny kalendarz i lista wydarzeń redakcji.',canEditWorkspace()?'<button type="button" onclick="openFix()" class="'+BTN_PRIMARY+'">+ Dodaj wydarzenie</button>':'')+controls+body;
 }
 window.setEventCenterView=function(view){if(view!=='calendar'&&view!=='list')return;eventCenterView=view;renderEventCenter();};
 window.changeEventMonth=function(delta){eventCenterMonth=new Date(eventCenterMonth.getFullYear(),eventCenterMonth.getMonth()+delta,1);renderEventCenter();};
@@ -1012,7 +1011,7 @@ window.createEventChecklistItem=async function(e){
 e.preventDefault();if(!canEditWorkspace())return toast('Brak uprawnień.');
 var title=nz(new FormData(e.target).get('title')),items=eventDetailsData.checklist,order=items.reduce(function(max,x){return Math.max(max,Number(x.sort_order)||0);},0)+1;
 if(!title)return;
-try{var r=await supabase.from('workspace_event_checklist_items').insert({workspace_id:activeWorkspace.id,fixture_key:selectedEventId,title:title,sort_order:order});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+try{var r=await supabase.from('workspace_event_checklist_items').insert({workspace_id:activeWorkspace.id,fixture_key:selectedEventId,title:title,sort_order:order});if(r.error)throw r.error;toast('Dodano punkt checklisty.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
 };
 window.editEventChecklistItem=async function(id){
 if(!canEditWorkspace())return;var item=eventDetailsData.checklist.find(function(x){return x.id===id;});if(!item)return;
@@ -1026,7 +1025,7 @@ try{var r=await supabase.from('workspace_event_checklist_items').delete().eq('id
 window.createEventTask=async function(e){
 e.preventDefault();if(!canEditWorkspace())return toast('Brak uprawnień.');
 var f=new FormData(e.target),due=nz(f.get('due_at'));
-try{var r=await supabase.from('workspace_event_tasks').insert({workspace_id:activeWorkspace.id,fixture_key:selectedEventId,title:nz(f.get('title')),description:nz(f.get('description'))||null,assigned_to:nz(f.get('assigned_to'))||null,due_at:due?new Date(due).toISOString():null,priority:nz(f.get('priority'))||'normal',status:'todo'});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+try{var r=await supabase.from('workspace_event_tasks').insert({workspace_id:activeWorkspace.id,fixture_key:selectedEventId,title:nz(f.get('title')),description:nz(f.get('description'))||null,assigned_to:nz(f.get('assigned_to'))||null,due_at:due?new Date(due).toISOString():null,priority:nz(f.get('priority'))||'normal',status:'todo'});if(r.error)throw r.error;toast('Dodano zadanie.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
 };
 window.editEventTask=function(id){
 if(!canEditWorkspace())return;var task=eventDetailsData.tasks.find(function(x){return x.id===id;});if(!task)return;
@@ -1064,7 +1063,7 @@ window.addEventPublication=async function(e){
 e.preventDefault();if(!canEditWorkspace()||!eventDetailsData.report)return toast('Najpierw zapisz raport.');
 var f=new FormData(e.target),url=nz(f.get('url'));
 if(!/^https?:\/\//i.test(url))return toast('Link musi zaczynać się od http:// lub https://.');
-try{var r=await supabase.from('workspace_event_report_publications').insert({workspace_id:activeWorkspace.id,report_id:eventDetailsData.report.id,title:nz(f.get('title')),url:url,publication_type:nz(f.get('publication_type'))||'other'});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+try{var r=await supabase.from('workspace_event_report_publications').insert({workspace_id:activeWorkspace.id,report_id:eventDetailsData.report.id,title:nz(f.get('title')),url:url,publication_type:nz(f.get('publication_type'))||'other'});if(r.error)throw r.error;toast('Dodano publikację.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
 };
 window.deleteEventPublication=async function(id){
 if(!canEditWorkspace()||!confirm('Usunąć publikację z raportu?'))return;
