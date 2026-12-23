@@ -326,8 +326,9 @@ if(table==='workspace_fixtures'||table==='workspace_links')body.created_by=curre
 var up=await supabase.from(table).upsert(body,{onConflict:scopeColumn+',record_key'});
 if(up.error)throw up.error;
 }
-var staleRows=rows.filter(function(row){return !wanted[row.record_key];});
+var staleRows=rows.filter(function(row){return !wanted[row.record_key];}),protectedCount=0;
 if(table==='workspace_fixtures'&&staleRows.length){
+var candidateCount=staleRows.length;
 var protectedResult=await supabase.rpc('get_workspace_event_fixture_keys_in_use',{
 _workspace_id:scopeId,
 _fixture_keys:staleRows.map(function(row){return row.record_key;})
@@ -336,11 +337,12 @@ if(protectedResult.error){
 if(protectedResult.error.code==='PGRST202'){
 // During deployment the new RPC may not yet be in the API schema cache.
 // Preserve stale events rather than risk deleting their editorial data.
-staleRows=[];
+protectedCount=staleRows.length;staleRows=[];
 }else throw protectedResult.error;
 }else{
 var protectedKeys=protectedResult.data||[];
 staleRows=staleRows.filter(function(row){return protectedKeys.indexOf(row.record_key)<0;});
+protectedCount=candidateCount-staleRows.length;
 }
 }
 var stale=staleRows.map(function(row){return row.id;});
@@ -348,6 +350,7 @@ if(stale.length){
 var del=await supabase.from(table).delete().in('id',stale);
 if(del.error)throw del.error;
 }
+if(protectedCount)toast('Zachowano '+protectedCount+' wydarzenie(a) z powiązanymi danymi redakcyjnymi.',7000);
 }
 async function persistCloud(snapshot){
 if(!currentUser)throw new Error('Brak aktywnej sesji.');
