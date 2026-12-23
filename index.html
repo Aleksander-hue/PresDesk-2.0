@@ -326,7 +326,24 @@ if(table==='workspace_fixtures'||table==='workspace_links')body.created_by=curre
 var up=await supabase.from(table).upsert(body,{onConflict:scopeColumn+',record_key'});
 if(up.error)throw up.error;
 }
-var stale=rows.filter(function(row){return !wanted[row.record_key];}).map(function(row){return row.id;});
+var staleRows=rows.filter(function(row){return !wanted[row.record_key];});
+if(table==='workspace_fixtures'&&staleRows.length){
+var protectedResult=await supabase.rpc('get_workspace_event_fixture_keys_in_use',{
+_workspace_id:scopeId,
+_fixture_keys:staleRows.map(function(row){return row.record_key;})
+});
+if(protectedResult.error){
+if(protectedResult.error.code==='PGRST202'){
+// During deployment the new RPC may not yet be in the API schema cache.
+// Preserve stale events rather than risk deleting their editorial data.
+staleRows=[];
+}else throw protectedResult.error;
+}else{
+var protectedKeys=protectedResult.data||[];
+staleRows=staleRows.filter(function(row){return protectedKeys.indexOf(row.record_key)<0;});
+}
+}
+var stale=staleRows.map(function(row){return row.id;});
 if(stale.length){
 var del=await supabase.from(table).delete().in('id',stale);
 if(del.error)throw del.error;
