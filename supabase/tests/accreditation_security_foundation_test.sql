@@ -12,10 +12,9 @@ insert into auth.users (
   ('00000000-0000-0000-0000-000000000000', '61000000-0000-4000-8000-000000000002',
    'authenticated', 'authenticated', 'accreditation-outsider@example.test', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now());
 
-insert into public.user_accreditations (user_id, record_key, payload)
+insert into public.user_accreditations (user_id, payload)
 values (
   '61000000-0000-4000-8000-000000000001',
-  'accreditation-security-test',
   '{"id":"accreditation-security-test","title":"Test accreditation","date":"2026-12-24","status":"pending"}'::jsonb
 );
 
