@@ -973,6 +973,72 @@ try{var r=await supabase.from('workspace_event_checklist_items').update({is_comp
 window.setEventTaskStatus=async function(id,status){
 try{var r=await supabase.from('workspace_event_tasks').update({status:status}).eq('id',id).select('id').maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('Możesz zmieniać status tylko własnego zadania.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);await loadEventDetails(selectedEventId);}
 };
+window.createEventAssignment=async function(e){
+e.preventDefault();if(!canEditWorkspace())return toast('Brak uprawnień.');
+var f=new FormData(e.target);
+try{var r=await supabase.from('workspace_event_assignments').insert({workspace_id:activeWorkspace.id,fixture_key:selectedEventId,user_id:nz(f.get('user_id')),event_role:nz(f.get('event_role')),notes:nz(f.get('notes'))||null});if(r.error)throw r.error;toast('Dodano osobę do zespołu.');await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.editEventAssignment=async function(id){
+if(!canEditWorkspace())return;var a=eventDetailsData.assignments.find(function(x){return x.id===id;});if(!a)return;
+var role=prompt('Rola: photographer, commentator lub editor',a.event_role);if(role===null)return;
+role=nz(role);if(['photographer','commentator','editor'].indexOf(role)<0)return toast('Nieprawidłowa rola.');
+var notes=prompt('Uwagi do przydziału:',a.notes||'');if(notes===null)return;
+try{var r=await supabase.from('workspace_event_assignments').update({event_role:role,notes:nz(notes)||null}).eq('id',id);if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.deleteEventAssignment=async function(id){
+if(!canEditWorkspace()||!confirm('Usunąć tę osobę z zespołu wydarzenia?'))return;
+try{var r=await supabase.from('workspace_event_assignments').delete().eq('id',id);if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.createEventChecklistItem=async function(e){
+e.preventDefault();if(!canEditWorkspace())return toast('Brak uprawnień.');
+var title=nz(new FormData(e.target).get('title')),items=eventDetailsData.checklist,order=items.reduce(function(max,x){return Math.max(max,Number(x.sort_order)||0);},0)+1;
+if(!title)return;
+try{var r=await supabase.from('workspace_event_checklist_items').insert({workspace_id:activeWorkspace.id,fixture_key:selectedEventId,title:title,sort_order:order});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.editEventChecklistItem=async function(id){
+if(!canEditWorkspace())return;var item=eventDetailsData.checklist.find(function(x){return x.id===id;});if(!item)return;
+var title=prompt('Treść punktu checklisty:',item.title);if(title===null)return;title=nz(title);if(!title)return toast('Treść nie może być pusta.');
+try{var r=await supabase.rpc('update_workspace_event_checklist_item',{_item_id:id,_title:title,_sort_order:item.sort_order});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.deleteEventChecklistItem=async function(id){
+if(!canEditWorkspace()||!confirm('Usunąć punkt checklisty?'))return;
+try{var r=await supabase.from('workspace_event_checklist_items').delete().eq('id',id);if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.createEventTask=async function(e){
+e.preventDefault();if(!canEditWorkspace())return toast('Brak uprawnień.');
+var f=new FormData(e.target),due=nz(f.get('due_at'));
+try{var r=await supabase.from('workspace_event_tasks').insert({workspace_id:activeWorkspace.id,fixture_key:selectedEventId,title:nz(f.get('title')),description:nz(f.get('description'))||null,assigned_to:nz(f.get('assigned_to'))||null,due_at:due?new Date(due).toISOString():null,priority:nz(f.get('priority'))||'normal',status:'todo'});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.editEventTask=async function(id){
+if(!canEditWorkspace())return;var task=eventDetailsData.tasks.find(function(x){return x.id===id;});if(!task)return;
+var title=prompt('Tytuł zadania:',task.title);if(title===null)return;title=nz(title);if(!title)return toast('Tytuł nie może być pusty.');
+var description=prompt('Opis zadania:',task.description||'');if(description===null)return;
+try{var r=await supabase.rpc('update_workspace_event_task',{_task_id:id,_title:title,_description:nz(description)||null,_assigned_to:task.assigned_to,_due_at:task.due_at,_priority:task.priority,_status:task.status});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.deleteEventTask=async function(id){
+if(!canEditWorkspace()||!confirm('Usunąć zadanie?'))return;
+try{var r=await supabase.from('workspace_event_tasks').delete().eq('id',id);if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.saveEventReport=async function(e){
+e.preventDefault();if(!canEditWorkspace())return toast('Brak uprawnień.');
+var f=new FormData(e.target),values={summary:nz(f.get('summary'))||null,execution_status:nz(f.get('execution_status')),team_summary:nz(f.get('team_summary'))||null,notes:nz(f.get('notes'))||null};
+try{
+var r=eventDetailsData.report
+?await supabase.from('workspace_event_reports').update(values).eq('id',eventDetailsData.report.id)
+:await supabase.from('workspace_event_reports').insert(Object.assign({workspace_id:activeWorkspace.id,fixture_key:selectedEventId},values));
+if(r.error)throw r.error;toast('Zapisano raport.');await loadEventDetails(selectedEventId);
+}catch(err){toast(errText(err),9000);}
+};
+window.addEventPublication=async function(e){
+e.preventDefault();if(!canEditWorkspace()||!eventDetailsData.report)return toast('Najpierw zapisz raport.');
+var f=new FormData(e.target),url=nz(f.get('url'));
+if(!/^https?:\/\//i.test(url))return toast('Link musi zaczynać się od http:// lub https://.');
+try{var r=await supabase.from('workspace_event_report_publications').insert({workspace_id:activeWorkspace.id,report_id:eventDetailsData.report.id,title:nz(f.get('title')),url:url,publication_type:nz(f.get('publication_type'))||'other'});if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
+window.deleteEventPublication=async function(id){
+if(!canEditWorkspace()||!confirm('Usunąć publikację z raportu?'))return;
+try{var r=await supabase.from('workspace_event_report_publications').delete().eq('id',id);if(r.error)throw r.error;await loadEventDetails(selectedEventId);}catch(err){toast(errText(err),9000);}
+};
 window.shareAccreditationStatus=async function(e){
 e.preventDefault();if(!currentUser||!activeWorkspace)return;
 var status=nz(new FormData(e.target).get('status'));
