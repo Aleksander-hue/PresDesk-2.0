@@ -24,16 +24,22 @@ The legacy `public.app_data` row is retained but its API privileges and policies
 
 The legacy row `id = 1` contains 66 fixtures, 3 accreditations, 4 links, and a press-card object. Its `user_id` is NULL. No data has been copied or assigned to an account.
 
-Before migrating legacy content:
-1. Confirm which user owns the existing press-card and accreditations.
-2. Confirm which newsroom should own the fixtures and links.
-3. Create the workspace with `select public.create_workspace('SektorZ')` while signed in as the designated owner.
-4. Copy only the agreed personal records to `profiles` / `user_accreditations`, and shared records to the new workspace tables.
-5. Verify counts and representative records before removing the legacy row (not part of this rollout).
+## Legacy data migration completed
+
+The owner and destination were confirmed. The source row was copied into the hybrid model:
+- Personal profile / press-card metadata: 1 profile.
+- Personal accreditations: 3 records.
+- SektorZ workspace: 1 workspace; the account is its owner.
+- Shared fixtures: 66 records.
+- Shared links: 4 records.
+
+The original `public.app_data` row (`id = 1`) remains intact with `user_id IS NULL` as a rollback/reference copy. It has no Data API privileges and no RLS policies, so app users cannot access it through the API. Do not delete it until the new frontend has been deployed and the migrated data has been checked in normal app usage.
+
+Post-migration verification confirmed exact counts and unique legacy record keys. An RLS smoke test confirmed that the owner can read their profile, accreditations and workspace records, while a non-member sees zero rows. This was a SQL-level policy test, not a full browser/two-account integration test.
 
 ## Frontend integration still required
 
-The feature branch `index.html` now scopes browser-local data by authenticated user and removes calls to the legacy `app_data` API. Cloud synchronization is deliberately paused in this interim version. It is not yet a complete integration with the new tables and must not be merged as the final frontend until refactored to:
+The feature branch `index.html` scopes browser-local data by authenticated user and removes calls to the legacy `app_data` API. Cloud synchronization is deliberately paused in this interim version. It is not yet a complete integration with the new tables and must not be merged as the final frontend until refactored to:
 - load/save `profiles` and `user_accreditations` by `auth.uid()`;
 - resolve the active workspace from `workspace_members`;
 - load/save `workspace_fixtures` and `workspace_links` by `workspace_id`;
