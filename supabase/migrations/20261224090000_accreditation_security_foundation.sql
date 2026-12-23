@@ -98,8 +98,13 @@ begin
       using errcode = '23514';
   end if;
 
-  if tg_op = 'INSERT'
-     or (old.payload ->> 'status') is distinct from new_status then
+  if tg_op = 'INSERT' then
+    insert into public.user_accreditation_status_history (
+      user_id, record_key, status, changed_by
+    ) values (
+      new.user_id, new.record_key, new_status, auth.uid()
+    );
+  elsif (old.payload ->> 'status') is distinct from new_status then
     insert into public.user_accreditation_status_history (
       user_id, record_key, status, changed_by
     ) values (
