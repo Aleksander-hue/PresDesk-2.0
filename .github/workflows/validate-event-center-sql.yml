@@ -1,0 +1,47 @@
+name: Validate event center database
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'supabase/drafts/event_center_foundation.sql'
+      - 'supabase/tests/event_center_foundation_test.sql'
+      - '.github/workflows/validate-event-center-sql.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  database-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+
+      - name: Initialize local Supabase configuration
+        run: supabase init
+
+      - name: Generate a temporary migration with the Supabase CLI
+        shell: bash
+        run: |
+          supabase migration new event_center_foundation
+          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_event_center_foundation.sql' -print -quit)"
+          test -n "$migration_file"
+          cp supabase/drafts/event_center_foundation.sql "$migration_file"
+          echo "Generated and populated $migration_file"
+
+      - name: Start local Supabase stack
+        run: supabase start
+
+      - name: Run database and RLS tests
+        run: supabase test db
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop || true
