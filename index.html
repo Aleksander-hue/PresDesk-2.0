@@ -233,7 +233,7 @@ var LANG_KEY='presdesk_lang';
 var translations={
 pl:{title:"Press Hub – akredytacje",authSub:"Zaloguj się, aby przejść do panelu akredytacji.",authLogin:"Zaloguj się",authCreate:"Utwórz konto",authRegister:"Zarejestruj się",noAccount:"Nie masz konta?",haveAccount:"Masz już konto?",password:"Hasło",emailPh:"adres@email.pl",passPh:"Minimum 6 znaków",editorial:"Redakcja",otherFreelance:"Inna / Freelance",edPh:"Wpisz nazwę redakcji",edErr:"Wpisz nazwę redakcji.",authFail:"Nie udało się wykonać operacji.",accCreated:"Konto utworzone. Potwierdź adres e-mail, a następnie zaloguj się.",
 navCard:"Legitymacja",navAcc:"Akredytacje",navFix:"Terminarz",navLinks:"Linki",loggedAs:"Zalogowano jako",profile:"Profil",logout:"Wyloguj",close:"Zamknij",cardAlt:"Legitymacja prasowa",
-saveLocalFail:"Nie udało się zapisać lokalnej kopii",saveCloudFail:"Błąd zapisu w Supabase",loadCloudFail:"Tryb lokalny: synchronizacja chmurowa jest wyłączona podczas migracji PressDesk.",
+saveLocalFail:"Nie udało się zapisać lokalnej kopii",saveCloudFail:"Błąd zapisu w Supabase",loadCloudFail:"Nie udało się wczytać danych z Supabase. Uruchomiono lokalną kopię danych.",
 stPending:"Oczekująca",stAccepted:"Przyjęta",stRejected:"Odrzucona",fAll:"Wszystkie",fAccepted:"Przyjęte",fPending:"Oczekujące",fRejected:"Odrzucone",sysOther:"Inne",
 noDate:"Bez daty",copied:"Skopiowano",fieldEmpty:"Pole jest puste",copyFail:"Nie udało się skopiować",
 cardTitle:"Legitymacja",cardSub:"Zawsze pod ręką przy bramce i w formularzach",addPhoto:"Dodaj zdjęcie legitymacji",changePhoto:"Zmień / wgraj zdjęcie",fullscreen:"Pełny ekran",remove:"Usuń",edit:"Edytuj",
@@ -340,6 +340,8 @@ var blob=await response.blob();
 imagePath=currentUser.id+'/press-card.jpg';
 var upload=await supabase.storage.from('pressdesk-private').upload(imagePath,blob,{contentType:'image/jpeg',upsert:true});
 if(upload.error)throw upload.error;
+var uploadedUrl=await supabase.storage.from('pressdesk-private').createSignedUrl(imagePath,3600);
+if(!uploadedUrl.error&&uploadedUrl.data&&S.card.img===card.img)S.card.img=uploadedUrl.data.signedUrl;
 }else if(!card.img&&imagePath){
 var remove=await supabase.storage.from('pressdesk-private').remove([imagePath]);
 if(remove.error)throw remove.error;
