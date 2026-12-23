@@ -640,22 +640,22 @@ function accreditationExtrasMarkup(a){
 var history=accreditationHistory.filter(function(x){return x.record_key===a.id;});
 var docs=accreditationDocuments.filter(function(x){return x.record_key===a.id;});
 var historyHtml=history.length?'<details class="mt-3 border-t border-line pt-3"><summary class="cursor-pointer text-sm text-mute">Historia statusów ('+history.length+')</summary><ol class="mt-2 space-y-2">'+history.map(function(x){return '<li class="flex items-start justify-between gap-3 text-xs"><span class="font-medium">'+esc(accreditationStatusLabel(x.status))+'</span><time class="text-mute text-right">'+esc(formatAccreditationTime(x.changed_at))+'</time></li>';}).join('')+'</ol></details>':'<p class="mt-3 text-xs text-mute">Historia statusów pojawi się po zapisaniu akredytacji.</p>';
-var docsHtml=docs.length?'<div class="mt-2 space-y-2">'+docs.map(function(doc){return '<div class="flex items-center justify-between gap-2 rounded-xl border border-line bg-panel2 px-3 py-2"><button class="min-w-0 text-left" onclick="openAccreditationDocument(\\''+esc(doc.id)+'\\')"><span class="block truncate text-sm text-accent">'+esc(doc.file_name)+'</span><span class="text-xs text-mute">'+esc(formatFileSize(doc.size_bytes))+' · '+esc(formatAccreditationTime(doc.created_at))+'</span></button><button class="shrink-0 text-xs text-red-300" onclick="deleteAccreditationDocument(\\''+esc(doc.id)+'\\')">Usuń</button></div>';}).join('')+'</div>':'<p class="mt-2 text-xs text-mute">Brak załączonych dokumentów.</p>';
-return '<div class="mt-3 border-t border-line pt-3"><div class="flex items-center justify-between gap-2"><h4 class="text-sm font-medium">Dokumenty</h4><button type="button" class="text-xs text-accent" onclick="chooseAccreditationDocument(\\''+esc(a.id)+'\\')">+ Dodaj plik</button></div><p class="mt-1 text-xs text-mute">PDF, JPG, PNG lub WEBP · maks. 10 MB · widoczne tylko dla Ciebie.</p>'+docsHtml+historyHtml+'</div>';
+var docsHtml=docs.length?'<div class="mt-2 space-y-2">'+docs.map(function(doc){return '<div class="flex items-center justify-between gap-2 rounded-xl border border-line bg-panel2 px-3 py-2"><button class="min-w-0 text-left" onclick="openAccreditationDocument(\''+esc(doc.id)+'\')"><span class="block truncate text-sm text-accent">'+esc(doc.file_name)+'</span><span class="text-xs text-mute">'+esc(formatFileSize(doc.size_bytes))+' · '+esc(formatAccreditationTime(doc.created_at))+'</span></button><button class="shrink-0 text-xs text-red-300" onclick="deleteAccreditationDocument(\''+esc(doc.id)+'\')">Usuń</button></div>';}).join('')+'</div>':'<p class="mt-2 text-xs text-mute">Brak załączonych dokumentów.</p>';
+return '<div class="mt-3 border-t border-line pt-3"><div class="flex items-center justify-between gap-2"><h4 class="text-sm font-medium">Dokumenty</h4><button type="button" class="text-xs text-accent" onclick="chooseAccreditationDocument(\''+esc(a.id)+'\')">+ Dodaj plik</button></div><p class="mt-1 text-xs text-mute">PDF, JPG, PNG lub WEBP · maks. 10 MB · widoczne tylko dla Ciebie.</p>'+docsHtml+historyHtml+'</div>';
 }
 function accCard(a){
 var st=STATUS[a.status]||STATUS.pending;
 var meta=[a.league,sysLabel(a.system)].filter(Boolean).map(esc).join(' • ');
 var quick=Object.keys(STATUS).map(function(k){
 var on=a.status===k;
-return '<button onclick="setStatus(\\''+a.id+'\\',\\''+k+'\\')" class="flex-1 rounded-lg py-2 text-xs font-medium '+(on?STATUS[k].on:'bg-panel2 text-mute border border-line')+'">'+STATUS[k].label+'</button>';
+return '<button onclick="setStatus(\''+a.id+'\',\''+k+'\')" class="flex-1 rounded-lg py-2 text-xs font-medium '+(on?STATUS[k].on:'bg-panel2 text-mute border border-line')+'">'+STATUS[k].label+'</button>';
 }).join('');
 return '<article class="bg-panel border border-line rounded-2xl overflow-hidden flex"><div class="w-1.5 '+st.bar+'"></div><div class="flex-1 p-4 min-w-0">'+
 '<div class="flex items-start justify-between gap-3"><h3 class="font-semibold leading-snug break-words">'+esc(a.title)+'</h3><span class="shrink-0 text-xs border rounded-full px-2.5 py-1 '+st.badge+'">'+st.label+'</span></div>'+
 '<p class="text-sm text-mute mt-1">'+fmtDate(a.date)+(meta?' • '+meta:'')+'</p>'+
 (a.notes?'<p class="text-sm mt-2 whitespace-pre-line break-words text-ink/90">'+esc(a.notes)+'</p>':'')+
 '<div class="flex gap-1.5 mt-3">'+quick+'</div>'+
-'<div class="flex gap-4 mt-3 text-sm"><button onclick="openAcc(\\''+a.id+'\\')" class="text-accent">'+t('edit')+'</button><button onclick="delAcc(\\''+a.id+'\\')" class="text-red-300">'+t('remove')+'</button></div>'+
+'<div class="flex gap-4 mt-3 text-sm"><button onclick="openAcc(\''+a.id+'\')" class="text-accent">'+t('edit')+'</button><button onclick="delAcc(\''+a.id+'\')" class="text-red-300">'+t('remove')+'</button></div>'+
 accreditationExtrasMarkup(a)+'</div></article>';
 }
 window.setFilter=function(f){filter=f;renderAcc();};
