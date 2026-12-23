@@ -17,12 +17,13 @@ Authorization is enforced by RLS. Frontend visibility is not an authorization bo
 The database foundation is applied to Supabase project `mrsawjhmteidabkdrtpc`:
 - `20261223184845_create_pressdesk_hybrid_foundation`
 - `20261223184912_harden_legacy_data_and_workspace_permissions`
+- `20261223185840_add_stable_record_keys_for_pressdesk_sync`
 
 The legacy `public.app_data` row is retained but its API privileges and policies have been removed. This is intentional containment: the old single-row frontend no longer has cloud read/write access. Do not restore broad policies to make the old frontend work.
 
 ## Migration constraints
 
-The legacy row `id = 1` contains 66 fixtures, 3 accreditations, 4 links, and a press-card object. Its `user_id` is NULL. No data has been copied or assigned to an account.
+The legacy row `id = 1` originally contained 66 fixtures, 3 accreditations, 4 links, and press-card metadata. Its `user_id` remains NULL. The row is retained as a rollback/reference copy and is not exposed to application roles.
 
 ## Legacy data migration completed
 
@@ -37,17 +38,20 @@ The original `public.app_data` row (`id = 1`) remains intact with `user_id IS NU
 
 Post-migration verification confirmed exact counts and unique legacy record keys. An RLS smoke test confirmed that the owner can read their profile, accreditations and workspace records, while a non-member sees zero rows. This was a SQL-level policy test, not a full browser/two-account integration test.
 
-## Frontend integration still required
+## Frontend integration status
 
-The feature branch `index.html` scopes browser-local data by authenticated user and removes calls to the legacy `app_data` API. Cloud synchronization is deliberately paused in this interim version. It is not yet a complete integration with the new tables and must not be merged as the final frontend until refactored to:
-- load/save `profiles` and `user_accreditations` by `auth.uid()`;
-- resolve the active workspace from `workspace_members`;
-- load/save `workspace_fixtures` and `workspace_links` by `workspace_id`;
-- upload press-card images to the private Storage bucket;
-- show an explicit no-workspace / invitation-required state;
-- avoid automatic local-to-cloud overwrite and add conflict-aware sync.
+The feature branch `feature/hybrid-workspace-foundation` now connects `index.html` to the hybrid schema:
+- reads the signed-in user's `profiles` and `user_accreditations`;
+- resolves memberships and the active workspace, with a selector when multiple workspaces are available;
+- reads/writes shared fixtures and links using stable logical keys and per-record upserts/deletes;
+- uploads press-card images to the private `pressdesk-private` bucket and loads them using signed URLs;
+- keeps browser-local data scoped by authenticated user and falls back to it when cloud loading fails;
+- validates imported and edited links to allow only `http:` and `https:`;
+- blocks shared fixture/link editing for roles without write permission.
 
-Membership mutations are intentionally closed. Add a secure invite/redeem workflow before enabling team onboarding. The owner must not be able to accidentally promote arbitrary users through direct table writes.
+The stable-key migration adds generated `record_key` columns and unique indexes for accreditations, fixtures and links. Current database counts remain 3 personal accreditations, 66 shared fixtures and 4 shared links; all logical keys are unique.
+
+The app still needs full browser-level testing with at least two accounts and each workspace role. Secure invitation/redeem flow is not implemented; membership writes remain closed. Conflict resolution for simultaneous edits is not yet implemented (cloud writes are last-write-wins). Do not merge the PR until browser tests and the remaining onboarding/security work are complete.
 
 ## Verification checklist
 
