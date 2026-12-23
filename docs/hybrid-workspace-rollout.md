@@ -43,7 +43,7 @@ Post-migration verification confirmed exact counts and unique legacy record keys
 
 ## Frontend integration status
 
-The hybrid frontend is merged into the default `main` branch (PR #1). The current `main/index.html` connects the application to the hybrid schema to the hybrid schema:
+The hybrid frontend is merged into the default `main` branch (PR #1). The current `main/index.html` connects the application to the hybrid schema:
 - reads the signed-in user's `profiles` and `user_accreditations`;
 - resolves memberships and the active workspace, with a selector when multiple workspaces are available;
 - reads/writes shared fixtures and links using stable logical keys and per-record upserts/deletes;
