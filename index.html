@@ -810,7 +810,8 @@ if(id&&!m){toast(t('errNotFound'));return;}
 var data={title:title,date:date,time:time,when:date+(time?'T'+time:''),venue:nz(f.get('venue')),league:nz(f.get('league')),teamId:teamId,team:tm?tm.name:(m&&!m.teamId?m.team||'':''),sport:tm?tm.sport:(m&&!m.teamId?m.sport||'':''),isHome:side==='home'?true:(side==='away'?false:null)};
 var newFixtureKey='';
 if(m)Object.assign(m,data);else{var createdFixture=buildFix(data);S.fixtures.push(createdFixture);newFixtureKey=createdFixture.id;}
-save();closeModal();renderFix();
+var saveQueued=save();closeModal();renderFix();
+if(!saveQueued||!ready||!cloudOk){toast('Wydarzenie zapisano lokalnie. Synchronizacja nastąpi po odzyskaniu połączenia.',5000);return;}
 var persisted=await flushSave();
 if(!persisted){toast('Wydarzenie zapisano lokalnie. Synchronizacja wymaga ponowienia.',5000);return;}
 if(newFixtureKey&&activeWorkspace&&cloudOk){
