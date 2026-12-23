@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - 'supabase/drafts/event_center_foundation.sql'
+      - 'supabase/migrations/*_event_center_foundation.sql'
       - 'supabase/tests/event_center_foundation_test.sql'
       - '.github/workflows/validate-event-center-sql.yml'
 
@@ -37,15 +37,6 @@ jobs:
           # The production database also has a legacy app_data table which is not part of a fresh local schema.
           sed -i '/revoke all on table public.app_data from anon, authenticated;/d' supabase/migrations/20261223184912_harden_legacy_data_and_workspace_permissions.sql
           sed -i '/create index if not exists app_data_user_id_idx on public.app_data(user_id);/d' supabase/migrations/20261223184912_harden_legacy_data_and_workspace_permissions.sql
-
-      - name: Generate a temporary migration with the Supabase CLI
-        shell: bash
-        run: |
-          supabase migration new event_center_foundation
-          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_event_center_foundation.sql' -print -quit)"
-          test -n "$migration_file"
-          cp supabase/drafts/event_center_foundation.sql "$migration_file"
-          echo "Generated and populated $migration_file"
 
       - name: Start local Supabase stack
         run: supabase start
