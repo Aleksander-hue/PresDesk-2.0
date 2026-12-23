@@ -43,7 +43,7 @@ Post-migration verification confirmed exact counts and unique legacy record keys
 
 ## Frontend integration status
 
-The feature branch `feature/hybrid-workspace-foundation` now connects `index.html` to the hybrid schema:
+The hybrid frontend is merged into the default `main` branch (PR #1). The current `main/index.html` connects the application to the hybrid schema to the hybrid schema:
 - reads the signed-in user's `profiles` and `user_accreditations`;
 - resolves memberships and the active workspace, with a selector when multiple workspaces are available;
 - reads/writes shared fixtures and links using stable logical keys and per-record upserts/deletes;
@@ -54,7 +54,15 @@ The feature branch `feature/hybrid-workspace-foundation` now connects `index.htm
 
 The stable-key migration adds generated `record_key` columns and unique indexes for accreditations, fixtures and links. Workspace creation is exposed through a `SECURITY INVOKER` public RPC wrapper that calls a narrowly scoped `SECURITY DEFINER` function in the non-exposed `private` schema. The definer function checks `auth.uid()`, uses a fixed empty search path, validates the workspace name, accepts no caller-supplied user ID, and is executable only by `authenticated`. A transactional SQL smoke test successfully created and rolled back a temporary workspace under the `authenticated` role. Supabase security checks no longer report an exposed authenticated `SECURITY DEFINER` function. Current database counts remain 3 personal accreditations, 66 shared fixtures and 4 shared links; all logical keys are unique.
 
-The app still needs full browser-level testing with at least two accounts and each workspace role. Secure invitation/redeem flow is not implemented; membership writes remain closed. Conflict resolution for simultaneous edits is not yet implemented (cloud writes are last-write-wins). Do not merge the PR until browser tests and the remaining onboarding/security work are complete.
+The merge is complete, but production readiness is not fully verified. The app still needs full browser-level testing with at least two accounts and each workspace role. Secure invitation/redeem flow is not implemented; membership writes remain closed. Conflict resolution for simultaneous edits is not yet implemented (cloud writes are last-write-wins). Do not treat the merge or syntax check as proof of end-to-end production readiness.
+
+## Release verification status
+
+- Merged to `main` by squash merge in PR #1.
+- GitHub Actions inline-JavaScript validation passed on the merge commit.
+- `main/index.html` was checked after merge and contains no references to legacy `app_data`.
+- SQL-level RLS, workspace creation and upsert smoke tests passed before merge.
+- Browser/two-account tests, live GitHub Pages deployment verification and end-to-end upload/login tests are still outstanding.
 
 ## Verification checklist
 
@@ -68,4 +76,4 @@ The app still needs full browser-level testing with at least two accounts and ea
 
 ## Known follow-up
 
-Enable leaked-password protection in Supabase Auth settings. Keep the public `rls_auto_enable()` function non-executable by app roles; the event trigger remains configured for future DDL.
+Enable leaked-password protection in Supabase Auth settings (current Supabase security warning). Keep the public `rls_auto_enable()` function non-executable by app roles; the event trigger remains configured for future DDL.
