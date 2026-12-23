@@ -195,7 +195,7 @@ Wersja robocza doprecyzowuje kilka zabezpieczeń:
 - [x] Migracja wygenerowana przez Supabase CLI i zapisana w `supabase/migrations/`.
 - [x] 18 testów pgTAP zaliczonych na lokalnym Supabase/PostgreSQL 17.
 - [x] Testy RLS: anon, członek workspace, menedżer, użytkownik spoza workspace.
-- [ ] Integracja ochrony usuwania w `syncCollection()`.
+- [x] Integracja ochrony usuwania w `syncCollection()` — wydarzenia z danymi redakcyjnymi są zachowywane.
 - [ ] Podłączenie szczegółów wydarzenia do nowych tabel.
 - [ ] Zastosowanie migracji na produkcji po pełnej integracji i osobnej kontroli.
 
@@ -209,4 +209,9 @@ Wersja robocza doprecyzowuje kilka zabezpieczeń:
 
 ### Testy SQL
 
-Plik `supabase/tests/event_center_foundation_test.sql` zawiera 18 asercji pgTAP obejmujących brak dostępu anon, odczyt członka i blokadę obcego workspace, status własnego zadania, ograniczenia kolumn checklisty/zadania, udostępnianie akredytacji, operacje menedżerskie oraz idempotencję checklisty. Workflow `.github/workflows/validate-event-center-sql.yml` uruchamia lokalny stos Supabase, stosuje zapisaną migrację i wykonuje testy pgTAP. Dwie historyczne zależności środowiska produkcyjnego (`public.rls_auto_enable()` i legacy `public.app_data`) są pomijane wyłącznie w kopiach plików na runnerze CI, ponieważ nie istnieją w czystej lokalnej bazie. Oryginalne migracje w repozytorium pozostają niezmienione.
+Plik `supabase/tests/event_center_foundation_test.sql` zawiera 21 asercji pgTAP obejmujących brak dostępu anon, odczyt członka i blokadę obcego workspace, status własnego zadania, ograniczenia kolumn checklisty/zadania, udostępnianie akredytacji, operacje menedżerskie oraz idempotencję checklisty. Workflow `.github/workflows/validate-event-center-sql.yml` uruchamia lokalny stos Supabase, stosuje zapisaną migrację i wykonuje testy pgTAP. Dwie historyczne zależności środowiska produkcyjnego (`public.rls_auto_enable()` i legacy `public.app_data`) są pomijane wyłącznie w kopiach plików na runnerze CI, ponieważ nie istnieją w czystej lokalnej bazie. Oryginalne migracje w repozytorium pozostają niezmienione.
+
+
+### Katalog członków workspace
+
+Aplikacja nie może odczytywać cudzych rekordów z `profiles`, ponieważ ich RLS jest celowo prywatne. Migracja dodaje więc wąskie RPC `get_workspace_event_member_directory`, które sprawdza członkostwo i zwraca wyłącznie `user_id`, `display_name` oraz `workspace_role`. Nie udostępnia numerów legitymacji ani ścieżek zdjęć legitymacji.
