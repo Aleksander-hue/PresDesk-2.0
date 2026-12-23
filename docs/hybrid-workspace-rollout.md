@@ -20,6 +20,7 @@ The database foundation is applied to Supabase project `mrsawjhmteidabkdrtpc`:
 - `20261223185840_add_stable_record_keys_for_pressdesk_sync`
 - `20261223190100_fix_workspace_bootstrap_membership_policy`
 - `20261223190200_make_workspace_creation_safe_for_authenticated_users`
+- `20261223190400_move_workspace_bootstrap_definer_to_private_schema`
 
 The legacy `public.app_data` row is retained but its API privileges and policies have been removed. This is intentional containment: the old single-row frontend no longer has cloud read/write access. Do not restore broad policies to make the old frontend work.
 
@@ -51,7 +52,7 @@ The feature branch `feature/hybrid-workspace-foundation` now connects `index.htm
 - validates imported and edited links to allow only `http:` and `https:`;
 - blocks shared fixture/link editing for roles without write permission.
 
-The stable-key migration adds generated `record_key` columns and unique indexes for accreditations, fixtures and links. Workspace creation uses a narrowly scoped `SECURITY DEFINER` function with an explicit `auth.uid()` check, a fixed empty search path, strict name validation, and no caller-supplied user ID. Its execute privilege is limited to `authenticated`. A transactional SQL smoke test successfully created and rolled back a temporary workspace under the `authenticated` role. Current database counts remain 3 personal accreditations, 66 shared fixtures and 4 shared links; all logical keys are unique.
+The stable-key migration adds generated `record_key` columns and unique indexes for accreditations, fixtures and links. Workspace creation is exposed through a `SECURITY INVOKER` public RPC wrapper that calls a narrowly scoped `SECURITY DEFINER` function in the non-exposed `private` schema. The definer function checks `auth.uid()`, uses a fixed empty search path, validates the workspace name, accepts no caller-supplied user ID, and is executable only by `authenticated`. A transactional SQL smoke test successfully created and rolled back a temporary workspace under the `authenticated` role. Supabase security checks no longer report an exposed authenticated `SECURITY DEFINER` function. Current database counts remain 3 personal accreditations, 66 shared fixtures and 4 shared links; all logical keys are unique.
 
 The app still needs full browser-level testing with at least two accounts and each workspace role. Secure invitation/redeem flow is not implemented; membership writes remain closed. Conflict resolution for simultaneous edits is not yet implemented (cloud writes are last-write-wins). Do not merge the PR until browser tests and the remaining onboarding/security work are complete.
 
