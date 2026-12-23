@@ -33,6 +33,7 @@ jobs:
           # Production has this platform helper; the vanilla local stack does not.
           # Remove only the revoke statement from the ephemeral checkout, never from committed migrations.
           sed -i '/revoke execute on function public.rls_auto_enable() from public, anon, authenticated;/d' supabase/migrations/20261223184845_create_pressdesk_hybrid_foundation.sql
+          sed -i '/revoke execute on function public.rls_auto_enable() from public, anon, authenticated;/d' supabase/migrations/20261223185027_fix_workspace_creation_and_privilege_boundaries.sql
 
       - name: Generate a temporary migration with the Supabase CLI
         shell: bash
