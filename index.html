@@ -3,29 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c0f14">
+<meta name="theme-color" content="#F6F5F2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Press Hub – akredytacje</title>
+<title>PressDesk – workspace redakcji</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>
-tailwind.config = { theme: { extend: { colors: { bg:'#0c0f14', panel:'#151a22', panel2:'#1c222c', line:'#262e3a', ink:'#e8ecf2', mute:'#8b95a5', accent:'#7cc4ff' } } } };
+tailwind.config = { theme: { extend: { colors: { bg:'var(--pd-bg)', panel:'var(--pd-surface)', panel2:'var(--pd-surface-raised)', line:'var(--pd-border)', ink:'var(--pd-text)', mute:'var(--pd-muted)', accent:'var(--pd-accent)' } } } };
 </script>
-<style>
-html,body{background:#0c0f14;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
-body{padding-top:env(safe-area-inset-top,0px)}
-input,select,textarea{font-size:16px!important;color-scheme:dark}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #7cc4ff;outline-offset:2px}
-.safe-b{padding-bottom:calc(env(safe-area-inset-bottom,0px) + .25rem)}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="assets/css/pressdesk.css">
+<script src="assets/js/theme.js" defer></script>
+<style>input,select,textarea{font-size:16px!important}</style>
 </head>
 <body class="text-ink min-h-screen">
 
-<div id="authGate" class="relative min-h-screen flex items-center justify-center px-4 py-10"><div class="absolute right-4" style="top:calc(env(safe-area-inset-top,0px) + 1rem)"><span class="inline-flex rounded-xl border border-line bg-panel2 text-xs overflow-hidden"><button type="button" data-lang="pl" class="langBtn px-2.5 py-2">PL</button><button type="button" data-lang="en" class="langBtn px-2.5 py-2 border-l border-line">EN</button></span></div>
+<div id="authGate" class="relative min-h-screen flex items-center justify-center px-4 py-10"><div class="absolute right-4 flex items-center gap-2" style="top:calc(env(safe-area-inset-top,0px) + 1rem)"><button type="button" data-theme-toggle class="rounded-xl border border-line bg-panel2 px-3 py-2" aria-label="Przełącz motyw">☾</button><span class="inline-flex rounded-xl border border-line bg-panel2 text-xs overflow-hidden"><button type="button" data-lang="pl" class="langBtn px-2.5 py-2">PL</button><button type="button" data-lang="en" class="langBtn px-2.5 py-2 border-l border-line">EN</button></span></div>
 <div class="w-full max-w-md bg-panel border border-line rounded-3xl p-6 shadow-2xl">
 <div class="mb-6">
-<div class="text-accent text-sm font-semibold tracking-widest uppercase">PresDesk</div>
+<div class="text-accent text-sm font-semibold tracking-widest uppercase">PressDesk</div>
 <h1 id="authTitle" class="text-2xl font-semibold mt-2">Zaloguj się</h1>
 <p class="text-sm text-mute mt-1" data-i18n="authSub">Zaloguj się, aby przejść do panelu akredytacji.</p>
 </div>
@@ -56,8 +51,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 </div>
 
-<nav id="nav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-panel/95 backdrop-blur border-t border-line safe-b md:top-0 md:bottom-auto md:border-t-0 md:border-b md:pt-1">
-<div class="max-w-2xl mx-auto grid grid-cols-4">
+<nav id="nav" class="hidden pd-sidebar fixed inset-y-0 left-0 z-40 bg-panel border-r border-line safe-b">
+<div class="pd-sidebar-brand"><span class="pd-sidebar-mark">P</span><span>PRESSDESK</span></div>
+<div class="pd-nav-links">
+<button data-tab="overview" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navOverview">Przegląd</button>
 <button data-tab="card" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navCard">Legitymacja</button>
 <button data-tab="acc" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navAcc">Akredytacje</button>
 <button data-tab="fix" class="tab py-2.5 flex flex-col items-center gap-1 text-xs" data-i18n="navFix">Terminarz</button>
@@ -65,17 +62,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 </nav>
 
-<main id="appMain" class="hidden max-w-2xl mx-auto px-4 pt-5 pb-28 md:pt-24">
-<div id="appHeader" class="flex items-center justify-between gap-3 mb-5 border-b border-line pb-4">
+<main id="appMain" class="hidden pd-main">
+<div id="appHeader" class="pd-topbar flex items-center justify-between gap-3">
 <div class="min-w-0">
 <div class="text-xs text-mute" data-i18n="loggedAs">Zalogowano jako</div>
 <div id="headerEditorial" class="font-semibold truncate">SektorZ</div>
 </div>
-<div class="flex gap-2 shrink-0 items-center"><span class="inline-flex rounded-xl border border-line bg-panel2 text-xs overflow-hidden"><button type="button" data-lang="pl" class="langBtn px-2.5 py-2">PL</button><button type="button" data-lang="en" class="langBtn px-2.5 py-2 border-l border-line">EN</button></span>
+<div class="flex gap-2 shrink-0 items-center"><button type="button" data-theme-toggle class="rounded-xl border border-line bg-panel2 px-3 py-2" aria-label="Przełącz motyw">☾</button><span class="inline-flex rounded-xl border border-line bg-panel2 text-xs overflow-hidden"><button type="button" data-lang="pl" class="langBtn px-2.5 py-2">PL</button><button type="button" data-lang="en" class="langBtn px-2.5 py-2 border-l border-line">EN</button></span>
 <button onclick="editProfile()" class="rounded-xl px-3 py-2 text-xs bg-panel2 border border-line" data-i18n="profile">Profil</button>
 <button onclick="logout()" class="rounded-xl px-3 py-2 text-xs bg-panel2 border border-line" data-i18n="logout">Wyloguj</button>
 </div>
 </div>
+<section id="v-overview" class="hidden"></section>
 <section id="v-card" class="hidden"></section>
 <section id="v-acc" class="hidden"></section>
 <section id="v-fix" class="hidden"></section>
@@ -231,8 +229,8 @@ catch(e){return defaults();}
 var S=defaults();
 var LANG_KEY='presdesk_lang';
 var translations={
-pl:{title:"Press Hub – akredytacje",authSub:"Zaloguj się, aby przejść do panelu akredytacji.",authLogin:"Zaloguj się",authCreate:"Utwórz konto",authRegister:"Zarejestruj się",noAccount:"Nie masz konta?",haveAccount:"Masz już konto?",password:"Hasło",emailPh:"adres@email.pl",passPh:"Minimum 6 znaków",editorial:"Redakcja",otherFreelance:"Inna / Freelance",edPh:"Wpisz nazwę redakcji",edErr:"Wpisz nazwę redakcji.",authFail:"Nie udało się wykonać operacji.",accCreated:"Konto utworzone. Potwierdź adres e-mail, a następnie zaloguj się.",
-navCard:"Legitymacja",navAcc:"Akredytacje",navFix:"Terminarz",navLinks:"Linki",loggedAs:"Zalogowano jako",profile:"Profil",logout:"Wyloguj",close:"Zamknij",cardAlt:"Legitymacja prasowa",
+pl:{title:"PressDesk – workspace redakcji",authSub:"Zaloguj się, aby przejść do panelu akredytacji.",authLogin:"Zaloguj się",authCreate:"Utwórz konto",authRegister:"Zarejestruj się",noAccount:"Nie masz konta?",haveAccount:"Masz już konto?",password:"Hasło",emailPh:"adres@email.pl",passPh:"Minimum 6 znaków",editorial:"Redakcja",otherFreelance:"Inna / Freelance",edPh:"Wpisz nazwę redakcji",edErr:"Wpisz nazwę redakcji.",authFail:"Nie udało się wykonać operacji.",accCreated:"Konto utworzone. Potwierdź adres e-mail, a następnie zaloguj się.",
+navOverview:"Przegląd",overviewTitle:"Przegląd",overviewSub:"Najważniejsze informacje z Twojego newsroomu.",statAcc:"Akredytacje",statPending:"Oczekujące",statFixtures:"Nadchodzące mecze",statLinks:"Linki redakcji",upcomingTitle:"Najbliższe wydarzenia",quickTitle:"Szybki dostęp",recentAccTitle:"Ostatnie akredytacje",emptyUpcoming:"Brak nadchodzących wydarzeń w terminarzu.",emptyAcc:"Brak akredytacji do wyświetlenia.",openSchedule:"Otwórz terminarz",openAcc:"Otwórz akredytacje",navCard:"Legitymacja",navAcc:"Akredytacje",navFix:"Terminarz",navLinks:"Linki",loggedAs:"Zalogowano jako",profile:"Profil",logout:"Wyloguj",close:"Zamknij",cardAlt:"Legitymacja prasowa",
 saveLocalFail:"Nie udało się zapisać lokalnej kopii",saveCloudFail:"Błąd zapisu w Supabase",loadCloudFail:"Nie udało się wczytać danych z Supabase. Uruchomiono lokalną kopię danych.",
 stPending:"Oczekująca",stAccepted:"Przyjęta",stRejected:"Odrzucona",fAll:"Wszystkie",fAccepted:"Przyjęte",fPending:"Oczekujące",fRejected:"Odrzucone",sysOther:"Inne",
 noDate:"Bez daty",copied:"Skopiowano",fieldEmpty:"Pole jest puste",copyFail:"Nie udało się skopiować",
@@ -243,8 +241,8 @@ lblEvent:"Wydarzenie / mecz",phEvent:"np. Resovia – Jastrzębski Węgiel",lblD
 fixTitle:"Terminarz",fixSub:"Mecze drużyn, które śledzisz",addFix:"+ Dodaj mecz",fixEmpty:"Terminarz jest pusty.<br>Dodaj mecz drużyny, którą chcesz fotografować.",applyBtn:"Wnioskuj o akredytację",applied:"Wniosek dodany",editFix:"Edytuj mecz",newFix:"Nowy mecz",lblTeam:"Drużyna / rywal",lblWhen:"Data i godzina",lblVenue:"Stadion / miasto",savedFix:"Zapisano mecz",delFixQ:"Usunąć ten mecz z terminarza?",noteVenue:"Obiekt: ",noteStart:"Początek meczu: ",
 linksTitle:"Linki",linksSub:"Panele logowania i strony prasowe klubów",addLink:"+ Dodaj link",setUrl:"Ustaw adres URL",editLink:"Edytuj link",newLink:"Nowy link",lblLinkName:"Nazwa",lblUrl:"Adres URL",delLinkQ:"Usunąć ten link?",backup:"Kopia zapasowa",backupTxt:"Dane synchronizują się z Supabase. Eksportuj plik JSON jako dodatkową kopię zapasową.",exportBtn:"Eksportuj",importBtn:"Importuj",exported:"Wyeksportowano bazę",importQ:"Import zastąpi wszystkie obecne dane. Kontynuować?",imported:"Zaimportowano dane",badFile:"Nieprawidłowy plik kopii zapasowej",
 impBtn:"Importuj terminarz (.ics)",impTitle:"Import terminarza",lblClub:"Moja drużyna",noTeam:"— brak —",impFile:"Plik .ics",impPaste:"Albo wklej tekst kalendarza .ics",impParse:"Wczytaj mecze",impNone:"Nie znaleziono żadnych meczów w tym kalendarzu.",impFound:"Znaleziono meczów: {n}",impDup:"Już w terminarzu",impAddBtn:"Dodaj do terminarza",impAdded:"Dodano meczów: {n}",impNothing:"Nie zaznaczono żadnych meczów",impAll:"Zaznacz / odznacz wszystkie",impHint:"Odznacz mecze wyjazdowe, których nie chcesz dodawać.",impReadFail:"Nie udało się odczytać pliku",sp_football:"piłka nożna",sp_basketball:"koszykówka",sp_volleyball:"siatkówka",sp_hockey:"hokej",errTitle:"Podaj nazwę wydarzenia",errDate:"Podaj datę",errName:"Podaj nazwę",errUrl:"Nieprawidłowy adres URL",errNotFound:"Nie znaleziono wpisu – odśwież aplikację",syncOffline:"Brak synchronizacji z Supabase – zmiany tylko lokalnie. Odśwież stronę.",syncNoRow:"zapis nie zwrócił wiersza (sprawdź uprawnienia RLS)",awayTag:"wyjazd",lblMatch:"Mecz",lblTime:"Godzina",lblSide:"Gospodarz / gość",sideHome:"U siebie",sideAway:"Wyjazd",profTitle:"Ustawienia profilu",lblCustomEd:"Własna nazwa redakcji",emailLbl:"Adres e-mail: ",profFail:"Nie udało się zapisać profilu",profSaved:"Zapisano profil"},
-en:{title:"Press Hub – accreditations",authSub:"Log in to open your accreditation dashboard.",authLogin:"Log in",authCreate:"Create account",authRegister:"Sign up",noAccount:"Don't have an account?",haveAccount:"Already have an account?",password:"Password",emailPh:"name@email.com",passPh:"At least 6 characters",editorial:"Outlet",otherFreelance:"Other / Freelance",edPh:"Enter outlet name",edErr:"Enter the outlet name.",authFail:"The operation failed.",accCreated:"Account created. Confirm your email address, then log in.",
-navCard:"Press card",navAcc:"Accreditations",navFix:"Schedule",navLinks:"Links",loggedAs:"Logged in as",profile:"Profile",logout:"Log out",close:"Close",cardAlt:"Press card",
+en:{title:"PressDesk – newsroom workspace",authSub:"Log in to open your accreditation dashboard.",authLogin:"Log in",authCreate:"Create account",authRegister:"Sign up",noAccount:"Don't have an account?",haveAccount:"Already have an account?",password:"Password",emailPh:"name@email.com",passPh:"At least 6 characters",editorial:"Outlet",otherFreelance:"Other / Freelance",edPh:"Enter outlet name",edErr:"Enter the outlet name.",authFail:"The operation failed.",accCreated:"Account created. Confirm your email address, then log in.",
+navOverview:"Overview",overviewTitle:"Overview",overviewSub:"The essentials from your newsroom.",statAcc:"Accreditations",statPending:"Pending",statFixtures:"Upcoming fixtures",statLinks:"Newsroom links",upcomingTitle:"Upcoming events",quickTitle:"Quick access",recentAccTitle:"Recent accreditations",emptyUpcoming:"No upcoming events in your schedule.",emptyAcc:"No accreditations to show.",openSchedule:"Open schedule",openAcc:"Open accreditations",navCard:"Press card",navAcc:"Accreditations",navFix:"Schedule",navLinks:"Links",loggedAs:"Logged in as",profile:"Profile",logout:"Log out",close:"Close",cardAlt:"Press card",
 saveLocalFail:"Could not save the local copy",saveCloudFail:"Supabase save error",loadCloudFail:"Local mode: cloud sync is disabled during the PressDesk migration.",
 stPending:"Pending",stAccepted:"Accepted",stRejected:"Rejected",fAll:"All",fAccepted:"Accepted",fPending:"Pending",fRejected:"Rejected",sysOther:"Other",
 noDate:"No date",copied:"Copied",fieldEmpty:"The field is empty",copyFail:"Could not copy",
@@ -469,7 +467,7 @@ navigator.clipboard.writeText(text).then(function(){toast(t('copied'));},fallbac
 
 function showTab(t){
 tab=t;
-['card','acc','fix','links'].forEach(function(k){$('v-'+k).classList.toggle('hidden',k!==t);});
+['overview','card','acc','fix','links'].forEach(function(k){$('v-'+k).classList.toggle('hidden',k!==t);});
 document.querySelectorAll('.tab').forEach(function(b){
 var on=b.dataset.tab===t;
 b.classList.toggle('text-accent',on);b.classList.toggle('text-mute',!on);
@@ -479,32 +477,68 @@ render();window.scrollTo(0,0);
 document.querySelectorAll('.tab').forEach(function(b){b.addEventListener('click',function(){showTab(b.dataset.tab);});});
 
 function render(){
-if(tab==='card')renderCard();
+if(tab==='overview')renderOverview();
+else if(tab==='card')renderCard();
 else if(tab==='acc')renderAcc();
 else if(tab==='fix')renderFix();
 else renderLinks();
 }
 
 function heading(title,sub,action){
-return '<div class="flex items-end justify-between gap-3 mb-5"><div><h1 class="text-2xl font-semibold tracking-tight">'+title+'</h1>'+
-(sub?'<p class="text-sm text-mute mt-0.5">'+sub+'</p>':'')+'</div>'+(action||'')+'</div>';
+return '<div class="pd-page-heading"><div><h1>'+title+'</h1>'+
+(sub?'<p>'+sub+'</p>':'')+'</div>'+(action||'')+'</div>';
 }
+
+function renderOverview(){
+var now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+var upcomingAll=S.fixtures.filter(function(m){return m.date&&m.date>=today;}).sort(function(a,b){return (a.when||'').localeCompare(b.when||'');});
+var upcoming=upcomingAll.slice(0,5);
+var pending=S.accreds.filter(function(a){return a.status==='pending';}).length;
+var recent=S.accreds.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'');}).slice(0,3);
+function stat(label,value,detail,tabName){
+return '<button type="button" onclick="showTab(\''+tabName+'\')" class="text-left bg-panel border border-line rounded-2xl p-4 hover:border-accent/50"><div class="text-xs text-mute">'+label+'</div><div class="text-3xl font-semibold tracking-tight mt-2">'+value+'</div><div class="text-xs text-mute mt-1">'+detail+'</div></button>';
+}
+var eventRows=upcoming.map(function(m){
+return '<button type="button" onclick="showTab(\'fix\')" class="w-full flex items-center gap-3 text-left p-3 border-b border-line last:border-0"><div class="w-12 shrink-0 text-center rounded-xl bg-panel2 py-2"><div class="text-xs text-mute">'+esc((m.date||'').slice(8,10)+'.'+(m.date||'').slice(5,7))+'</div><div class="text-[10px] text-mute">'+esc(m.time||'')+'</div></div><div class="min-w-0 flex-1"><div class="font-medium text-sm break-words">'+fixIcon(m)+esc(m.title)+'</div><div class="text-xs text-mute mt-0.5">'+esc([m.league,m.venue].filter(Boolean).join(' • '))+'</div></div><span class="text-mute">›</span></button>';
+}).join('');
+var recentRows=recent.map(function(a){
+var st=STATUS[a.status]||STATUS.pending;
+return '<button type="button" onclick="showTab(\'acc\')" class="w-full flex items-center justify-between gap-3 text-left p-3 border-b border-line last:border-0"><span class="min-w-0"><span class="block text-sm font-medium break-words">'+esc(a.title)+'</span><span class="block text-xs text-mute mt-0.5">'+fmtDate(a.date)+'</span></span><span class="text-xs rounded-full border px-2.5 py-1 '+st.badge+'">'+st.label+'</span></button>';
+}).join('');
+var quick=S.links.slice(0,4).map(function(l){
+var safeUrl='',host='';
+try{var parsed=new URL(l.url);if(parsed.protocol==='http:'||parsed.protocol==='https:'){safeUrl=parsed.href;host=parsed.hostname.replace(/^www\./,'');}}catch(e){}
+return '<a '+(safeUrl?'href="'+esc(safeUrl)+'" target="_blank" rel="noopener noreferrer"':'href="#" onclick="event.preventDefault();showTab(\'links\')"')+' class="bg-panel border border-line rounded-xl p-3 min-w-0"><span class="block text-sm font-medium truncate">'+esc(l.name)+'</span><span class="block text-xs text-mute truncate mt-1">'+esc(host||t('setUrl'))+'</span></a>';
+}).join('');
+$('v-overview').innerHTML=heading(t('overviewTitle'),t('overviewSub'))+
+'<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-6">'+
+stat(t('statAcc'),S.accreds.length,t('openAcc'),'acc')+
+stat(t('statPending'),pending,t('statPending'),'acc')+
+stat(t('statFixtures'),upcomingAll.length,t('openSchedule'),'fix')+
+stat(t('statLinks'),S.links.length,t('quickTitle'),'links')+'</div>'+
+'<div class="grid grid-cols-1 xl:grid-cols-2 gap-4">'+
+'<section class="bg-panel border border-line rounded-2xl overflow-hidden"><div class="flex items-center justify-between gap-3 p-4 border-b border-line"><h2 class="font-semibold">'+t('upcomingTitle')+'</h2><button onclick="showTab(\'fix\')" class="text-xs text-accent">'+t('openSchedule')+'</button></div>'+(eventRows||'<p class="p-5 text-sm text-mute">'+t('emptyUpcoming')+'</p>')+'</section>'+
+'<section class="bg-panel border border-line rounded-2xl overflow-hidden"><div class="flex items-center justify-between gap-3 p-4 border-b border-line"><h2 class="font-semibold">'+t('recentAccTitle')+'</h2><button onclick="showTab(\'acc\')" class="text-xs text-accent">'+t('openAcc')+'</button></div>'+(recentRows||'<p class="p-5 text-sm text-mute">'+t('emptyAcc')+'</p>')+'</section></div>'+
+'<section class="mt-4"><h2 class="font-semibold mb-3">'+t('quickTitle')+'</h2><div class="grid grid-cols-2 md:grid-cols-4 gap-3">'+(quick||'')+'</div></section>';
+}
+window.showTab=showTab;
 
 function renderCard(){
 var c=S.card;
-var img=c.img?'<button onclick="openViewer()" class="block w-full"><img src="'+c.img+'" alt="'+t('cardAlt')+'" class="w-full max-h-72 object-contain bg-black/40"></button>':
-'<button onclick="pickImg()" class="w-full h-48 flex flex-col items-center justify-center gap-2 text-mute">'+t('addPhoto')+'</button>';
+var img=c.img?'<button onclick="openViewer()" class="pd-card-photo block w-full"><img src="'+c.img+'" alt="'+t('cardAlt')+'" class="w-full max-h-80 object-contain"></button>':
+'<button onclick="pickImg()" class="pd-card-photo pd-card-empty w-full flex flex-col items-center justify-center gap-3 text-mute"><span class="text-4xl">▧</span><span class="font-medium">'+t('addPhoto')+'</span></button>';
 function row(id,label,ph){
-return '<div><label class="'+LABEL+'" for="f_'+id+'">'+label+'</label><div class="flex gap-2">'+
+return '<div class="pd-field"><label class="'+LABEL+'" for="f_'+id+'">'+label+'</label><div class="flex gap-2">'+
 '<input id="f_'+id+'" value="'+esc(c[id])+'" placeholder="'+ph+'" oninput="cardField(\''+id+'\',this.value)" class="'+INPUT+'">'+
 '<button onclick="copyField(\''+id+'\')" class="'+BTN_GHOST+'shrink-0">'+t('copy')+'</button></div></div>';
 }
 $('v-card').innerHTML=heading(t('cardTitle'),t('cardSub'))+
-'<div class="bg-panel border border-line rounded-2xl overflow-hidden">'+img+
-'<div class="flex gap-2 p-3 border-t border-line"><button onclick="pickImg()" class="'+BTN_GHOST+'flex-1">'+t('changePhoto')+'</button>'+
-(c.img?'<button onclick="openViewer()" class="'+BTN_PRIMARY+'flex-1">'+t('fullscreen')+'</button><button onclick="removeImg()" class="'+BTN_GHOST+'text-red-300">'+t('remove')+'</button>':'')+'</div></div>'+
-'<div class="bg-panel border border-line rounded-2xl p-4 mt-4 space-y-4">'+
-row('name',t('lblName'),t('phName'))+row('outlet',t('lblOutlet'),t('phOutlet'))+row('number',t('lblNumber'),t('phNumber'))+'</div>';
+'<div class="pd-card-layout">'+
+'<section class="pd-card-preview bg-panel border border-line rounded-2xl overflow-hidden"><div class="pd-panel-kicker">PRESSDESK / PRESS ID</div>'+img+
+'<div class="flex flex-wrap gap-2 p-4 border-t border-line"><button onclick="pickImg()" class="'+BTN_GHOST+'flex-1">'+t('changePhoto')+'</button>'+
+(c.img?'<button onclick="openViewer()" class="'+BTN_PRIMARY+'flex-1">'+t('fullscreen')+'</button><button onclick="removeImg()" class="'+BTN_GHOST+'text-red-300">'+t('remove')+'</button>':'')+'</div></section>'+
+'<section class="pd-card-fields bg-panel border border-line rounded-2xl p-5"><div class="mb-5"><div class="pd-panel-kicker">IDENTITY</div><h2 class="text-lg font-semibold">'+t('cardTitle')+'</h2><p class="text-sm text-mute mt-1">'+t('cardSub')+'</p></div>'+
+row('name',t('lblName'),t('phName'))+row('outlet',t('lblOutlet'),t('phOutlet'))+row('number',t('lblNumber'),t('phNumber'))+'</section></div>';
 }
 
 window.cardField=function(k,v){S.card[k]=v;save();};
@@ -725,7 +759,7 @@ return '<tr class="border-t border-line align-top '+(past?'opacity-50':'')+'">'+
 '<td class="py-3 text-right"><button onclick="applyFor(\''+m.id+'\')" class="rounded-lg px-3 py-2 text-xs font-medium '+(exists?'bg-panel2 border border-line text-mute':'bg-accent text-bg')+'">'+(exists?t('applied'):t('applyBtn'))+'</button></td></tr>';
 }).join('');
 $('v-fix').innerHTML=heading(t('fixTitle'),t('fixSub'))+fixTools()+
-(list.length?'<div class="bg-panel border border-line rounded-2xl px-4 overflow-x-auto"><table class="w-full"><tbody>'+rows+'</tbody></table></div>':'<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">'+t('fixEmpty')+'</div>');
+(list.length?'<div class="pd-schedule-table bg-panel border border-line rounded-2xl px-4 overflow-x-auto"><table class="w-full"><tbody>'+rows+'</tbody></table></div>':'<div class="text-center text-mute py-14 border border-dashed border-line rounded-2xl">'+t('fixEmpty')+'</div>');
 }
 window.openFix=function(id){
 if(!canEditWorkspace()){toast('Workspace jest tylko do odczytu.');return;}
@@ -772,8 +806,8 @@ return '<div class="bg-panel border border-line rounded-2xl flex flex-col">'+mai
 (l.builtin?'':'<button onclick="delLink(\''+l.id+'\')" class="text-red-300">'+t('remove')+'</button>')+'</div></div>';
 }).join('');
 $('v-links').innerHTML=heading(t('linksTitle'),t('linksSub'),'<button onclick="openLink()" class="'+BTN_PRIMARY+'">'+t('addLink')+'</button>')+
-'<div class="grid grid-cols-2 gap-3">'+tiles+'</div>'+
-'<div class="bg-panel border border-line rounded-2xl p-4 mt-8"><h2 class="font-semibold">'+t('backup')+'</h2>'+
+'<div class="pd-link-grid">'+tiles+'</div>'+
+'<div class="pd-backup bg-panel border border-line rounded-2xl p-5 mt-8"><div class="pd-panel-kicker">DATA / EXPORT</div><h2 class="font-semibold text-lg">'+t('backup')+'</h2>'+
 '<p class="text-sm text-mute mt-1">'+t('backupTxt')+'</p>'+
 '<div class="flex gap-2 mt-3"><button onclick="exportDb()" class="'+BTN_PRIMARY+'flex-1">'+t('exportBtn')+'</button><button onclick="$(\'fileImport\').click()" class="'+BTN_GHOST+'flex-1">'+t('importBtn')+'</button></div></div>';
 }
@@ -876,7 +910,7 @@ catch(err){reportErr('loadCloudFail',err);S=loadLocal();}
 ready=true;
 if(activeWorkspace)renderWorkspaceHeader();else $('headerEditorial').textContent=editorialFromMeta(user.user_metadata||{});
 if(activeWorkspace&&['owner','admin','editor'].indexOf(activeRole)<0)toast('Workspace w trybie tylko do odczytu.',5000);
-showTab('card');
+showTab('overview');
 }
 
 window.switchWorkspace=async function(id){
