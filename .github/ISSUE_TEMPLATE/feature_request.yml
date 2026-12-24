@@ -1,0 +1,31 @@
+name: Pomysł / Feature request
+description: Zaproponuj usprawnienie PressDesk / Suggest an improvement
+title: "[idea]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Problem to solve
+      description: Co utrudnia pracę i komu? / What is difficult and for whom?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proponowane rozwiązanie / Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Rozważane alternatywy / Alternatives considered
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Dodatkowy kontekst / Additional context
+      description: Nie dodawaj danych osobowych ani sekretów. / Do not include personal data or secrets.
+    validations:
+      required: false

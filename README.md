@@ -4,7 +4,7 @@
 
 **Editorial workspace for sports photographers and newsroom teams**
 
-[Open the app](https://akopijka.github.io/PresDessk/) · [Documentation](docs/) · [Report a bug](https://github.com/akopijka/PresDessk/issues)
+[Open the app](https://akopijka.github.io/PresDessk/) · [Documentation](docs/) · [Wiki](https://github.com/akopijka/PresDessk/wiki) · [Discussions](https://github.com/akopijka/PresDessk/discussions) · [Report a bug](https://github.com/akopijka/PresDessk/issues)
 
 A bilingual (Polish / English) newsroom workspace for managing press credentials, accreditations, fixtures and editorial resources.
 
@@ -22,6 +22,7 @@ PressDesk brings personal press information and shared newsroom operations into 
 - **Press card** — personal profile and press-card image.
 - **Accreditations** — personal accreditation requests and statuses.
 - **Fixtures** — a shared calendar of matches and events.
+- **Event Center** — assignments, checklists, tasks, reports and publication links for event coverage.
 - **Editorial links** — shared links to useful newsroom services.
 - **Team workspace** — member roles and invitations, subject to backend permissions.
 - **Appearance** — responsive Editorial interface with light and dark themes.
@@ -75,11 +76,11 @@ For local development, serve the repository root with a static HTTP server. Do n
 │   ├── css/pressdesk.css      # Design system and application styles
 │   └── js/theme.js            # Theme preferences
 ├── docs/
-│   ├── ARCHITECTURE.md        # Technical architecture
-│   ├── FILE-STRUCTURE.md      # File map and ownership
-│   ├── PRIVACY-POLICY.md      # Privacy policy draft
-│   ├── ROLES-AND-PERMISSIONS.md
-│   ├── USER-GUIDE.md
+│   ├── architecture.md        # Technical architecture
+│   ├── file-structure.md      # File map and ownership
+│   ├── privacy-policy.md      # Privacy policy draft
+│   ├── roles-and-permissions.md
+│   ├── user-guide.md
 │   └── wiki/                  # Wiki-ready documentation
 ├── supabase/migrations/       # Database migrations
 ├── supabase/functions/        # Supabase Edge Functions
@@ -89,7 +90,10 @@ For local development, serve the repository root with a static HTTP server. Do n
 │   ├── CODEOWNERS             # Suggested code owners
 │   └── workflows/             # CI workflows
 ├── CONTRIBUTING.md
-└── SECURITY.md
+├── CODE_OF_CONDUCT.md
+├── SECURITY.md
+├── SUPPORT.md
+└── .github/ISSUE_TEMPLATE/
 ```
 
 ## Documentation
@@ -101,7 +105,9 @@ For local development, serve the repository root with a static HTTP server. Do n
 - [Privacy policy draft](docs/PRIVACY-POLICY.md)
 - [Contributing guide](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
-- [Wiki home](docs/wiki/Home.md)
+- [Wiki home](https://github.com/akopijka/PresDessk/wiki)
+- [Support](SUPPORT.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
 
 > The privacy policy is a draft and must be completed with the data controller's details, legal bases and retention periods before being presented as the final legal notice.
 
