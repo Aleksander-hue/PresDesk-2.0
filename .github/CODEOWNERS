@@ -1,8 +1,8 @@
 # Właściciel repozytorium i domyślny reviewer.
 # Wymagane review CODEOWNERS trzeba dodatkowo włączyć w branch protection / ruleset.
-* @Aleksander-hue
+* @akopijka
 
 # Obszary o podwyższonym ryzyku
-/supabase/ @Aleksander-hue
-/.github/ @Aleksander-hue
-/tests/ @Aleksander-hue
+/supabase/ @akopijka
+/.github/ @akopijka
+/tests/ @akopijka

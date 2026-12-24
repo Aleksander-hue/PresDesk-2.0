@@ -1,18 +1,23 @@
-name: Validate event center database
+name: Validate Supabase database
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - '.github/workflows/validate-event-center-sql.yml'
   pull_request:
     branches:
       - main
     paths:
-      - 'supabase/migrations/*_event_center_foundation.sql'
-      - 'supabase/migrations/*_accreditation_security_foundation.sql'
-      - 'supabase/tests/event_center_foundation_test.sql'
-      - 'supabase/tests/accreditation_security_foundation_test.sql'
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
       - '.github/workflows/validate-event-center-sql.yml'
 
 concurrency:
-  group: event-center-database-v2-${{ github.event.pull_request.number || github.ref }}
+  group: supabase-database-v3-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:

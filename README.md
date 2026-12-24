@@ -4,7 +4,7 @@
 
 **Editorial workspace for sports photographers and newsroom teams**
 
-[Open the app](https://aleksander-hue.github.io/PresDessk/) · [Documentation](docs/) · [Report a bug](https://github.com/Aleksander-hue/PresDessk/issues)
+[Open the app](https://akopijka.github.io/PresDessk/) · [Documentation](docs/) · [Report a bug](https://github.com/akopijka/PresDessk/issues)
 
 A bilingual (Polish / English) newsroom workspace for managing press credentials, accreditations, fixtures and editorial resources.
 
@@ -57,7 +57,7 @@ Workspace access is controlled by backend policies. The interface alone is never
 
 The application is hosted at:
 
-**https://aleksander-hue.github.io/PresDessk/**
+**https://akopijka.github.io/PresDessk/**
 
 1. Open the application.
 2. Sign in or create an account.
@@ -82,6 +82,7 @@ For local development, serve the repository root with a static HTTP server. Do n
 │   ├── USER-GUIDE.md
 │   └── wiki/                  # Wiki-ready documentation
 ├── supabase/migrations/       # Database migrations
+├── supabase/functions/        # Supabase Edge Functions
 ├── tests/e2e/                 # Browser tests
 ├── scripts/                   # Validation scripts
 ├── .github/
@@ -127,6 +128,6 @@ Never commit Supabase service-role keys, private tokens, passwords, user exports
 
 ## Maintainer
 
-Repository owner: [@Aleksander-hue](https://github.com/Aleksander-hue)
+Repository owner: [@akopijka](https://github.com/akopijka)
 
 See [CODEOWNERS](.github/CODEOWNERS) and [file ownership documentation](docs/FILE-STRUCTURE.md) for review responsibility.
