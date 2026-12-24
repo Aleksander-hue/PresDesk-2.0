@@ -4,7 +4,7 @@ PressDesk to panel pracy redakcyjnej łączący prywatne dane użytkownika ze ws
 
 ## Logowanie
 
-1. Otwórz [PressDesk](https://aleksander-hue.github.io/PresDessk/).
+1. Otwórz [PressDesk](https://akopijka.github.io/PresDessk/).
 2. Zaloguj się lub utwórz konto przy użyciu adresu e-mail.
 3. Po zalogowaniu wybierz odpowiedni widok z nawigacji.
 
