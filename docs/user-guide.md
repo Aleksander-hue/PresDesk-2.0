@@ -18,6 +18,11 @@ PressDesk to panel pracy redakcyjnej łączący prywatne dane użytkownika ze ws
 | Terminarz | Wspólny kalendarz wydarzeń workspace |
 | Linki | Wspólne odnośniki redakcyjne |
 | Zespół | Członkowie workspace, role i zaproszenia — zależnie od uprawnień |
+| Centrum wydarzeń | Przydziały, checklisty, zadania, raporty i publikacje powiązane z wydarzeniem |
+
+## Centrum wydarzeń
+
+Centrum wydarzeń pozwala koordynować obsługę meczu: przypisywać osoby do ról, prowadzić checklistę, śledzić zadania, zapisać raport i dodać linki do publikacji. Zakres edycji zależy od roli w workspace. Szczegóły opisuje [projekt bazy Centrum wydarzeń](event-center-database-design.md).
 
 ## Dane prywatne i wspólne
 
@@ -29,4 +34,4 @@ Jeżeli w aplikacji dostępna jest funkcja eksportu, pobierz kopię JSON i przec
 
 ## Pomoc
 
-Błędy zgłaszaj przez GitHub Issues. Nie dołączaj haseł, tokenów, danych logowania ani dokumentów prasowych. Problemy bezpieczeństwa zgłaszaj zgodnie z [SECURITY.md](../SECURITY.md).
+Błędy zgłaszaj przez GitHub Issues. Nie dołączaj haseł, tokenów, danych logowania ani dokumentów prasowych. Problemy bezpieczeństwa zgłaszaj zgodnie z [polityką bezpieczeństwa](../SECURITY.md).
