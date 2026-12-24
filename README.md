@@ -77,6 +77,7 @@ For local development, serve the repository root with a static HTTP server. Do n
 │   └── js/theme.js            # Theme preferences
 ├── docs/
 │   ├── architecture.md        # Technical architecture
+│   ├── event-center-database-design.md # Event workflow and data model
 │   ├── file-structure.md      # File map and ownership
 │   ├── privacy-policy.md      # Privacy policy draft
 │   ├── roles-and-permissions.md
@@ -88,21 +89,23 @@ For local development, serve the repository root with a static HTTP server. Do n
 ├── scripts/                   # Validation scripts
 ├── .github/
 │   ├── CODEOWNERS             # Suggested code owners
+│   ├── ISSUE_TEMPLATE/        # Bug and feature forms
+│   ├── PULL_REQUEST_TEMPLATE.md
 │   └── workflows/             # CI workflows
 ├── CONTRIBUTING.md
 ├── CODE_OF_CONDUCT.md
 ├── SECURITY.md
-├── SUPPORT.md
-└── .github/ISSUE_TEMPLATE/
+└── SUPPORT.md
 ```
 
 ## Documentation
 
-- [User guide](docs/USER-GUIDE.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Roles and permissions](docs/ROLES-AND-PERMISSIONS.md)
-- [File structure and ownership](docs/FILE-STRUCTURE.md)
-- [Privacy policy draft](docs/PRIVACY-POLICY.md)
+- [User guide](docs/user-guide.md)
+- [Event Center database design](docs/event-center-database-design.md)
+- [Architecture](docs/architecture.md)
+- [Roles and permissions](docs/roles-and-permissions.md)
+- [File structure and ownership](docs/file-structure.md)
+- [Privacy policy draft](docs/privacy-policy.md)
 - [Contributing guide](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [Wiki home](https://github.com/akopijka/PresDessk/wiki)
@@ -136,4 +139,4 @@ Never commit Supabase service-role keys, private tokens, passwords, user exports
 
 Repository owner: [@akopijka](https://github.com/akopijka)
 
-See [CODEOWNERS](.github/CODEOWNERS) and [file ownership documentation](docs/FILE-STRUCTURE.md) for review responsibility.
+See [CODEOWNERS](.github/CODEOWNERS) and [file ownership documentation](docs/file-structure.md) for review responsibility.
