@@ -6,7 +6,9 @@
 | `assets/css/pressdesk.css` | Style i tokeny wyglądu | Frontend maintainer |
 | `assets/js/theme.js` | Motyw i preferencje wyglądu | Frontend maintainer |
 | `supabase/migrations/*.sql` | Zmiany schematu i polityk bazy | Backend maintainer; wymagany przegląd |
+| `supabase/functions/` | Operacje backendowe, m.in. zaproszenia | Backend maintainer |
 | `.github/workflows/*.yml` | CI i publikacja | Maintainer CI |
+| `.github/ISSUE_TEMPLATE/` | Formularze zgłoszeń | Maintainer repozytorium |
 | `tests/e2e/` | Testy przeglądarkowe | Współtwórcy + przegląd |
 | `scripts/` | Skrypty walidacyjne | Współtwórcy + przegląd |
 | `docs/` | Dokumentacja projektu | Współtwórcy + przegląd |
@@ -18,7 +20,7 @@
 - Pliki i katalogi: małe litery, kebab-case, bez spacji i polskich znaków.
 - Migracje: prefiks wersji czasowej oraz krótka nazwa snake_case zgodna z konwencją Supabase.
 - Testy: nazwa opisująca testowany obszar, np. `pressdesk.spec.js`.
-- Dokumentacja: nazwy opisowe, np. `USER-GUIDE.md`, `ARCHITECTURE.md`.
+- Dokumentacja: opisowe nazwy małymi literami, np. `user-guide.md`, `architecture.md`. Pliki wymagane przez GitHub zachowują standardowe nazwy wielkimi literami, np. `README.md`, `SECURITY.md`, `CONTRIBUTING.md`.
 
 ## Kto może edytować?
 
