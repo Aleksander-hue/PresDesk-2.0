@@ -1,8 +1,8 @@
 # Centrum wydarzeń — projekt bazy danych
 
-Status: projekt techniczny do implementacji; nie jest migracją i nie zmienia produkcyjnej bazy.
+Status: opisuje zaimplementowany model i jego testy. Plik jest dokumentacją; źródłem zmian schematu pozostają migracje SQL w `supabase/migrations/`. Przed wdrożeniem sprawdź stan docelowego projektu Supabase.
 
-## Założenia i stan istniejącej bazy
+## Założenia modelu
 
 - Wydarzenia istnieją w `public.workspace_fixtures`.
 - Stabilny identyfikator wydarzenia to para `(workspace_id, record_key)`, a nie UUID techniczny wiersza.
