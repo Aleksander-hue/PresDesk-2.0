@@ -1,13 +1,16 @@
 # PressDesk Wiki
 
-Witaj w dokumentacji PressDesk.
+Dwujęzyczna dokumentacja PressDesk. Aktualne instrukcje dla użytkowników znajdziesz w [GitHub Wiki](https://github.com/akopijka/PresDessk/wiki).
 
 ## Szybki start
-- [Przewodnik użytkownika](../USER-GUIDE.md)
-- [Architektura](../ARCHITECTURE.md)
-- [Role i uprawnienia](../ROLES-AND-PERMISSIONS.md)
-- [Struktura plików i odpowiedzialność](../FILE-STRUCTURE.md)
-- [Polityka prywatności](../PRIVACY-POLICY.md)
+
+- [Przewodnik użytkownika](../user-guide.md)
+- [Architektura](../architecture.md)
+- [Centrum wydarzeń — projekt bazy](../event-center-database-design.md)
+- [Role i uprawnienia](../roles-and-permissions.md)
+- [Struktura plików i odpowiedzialność](../file-structure.md)
+- [Polityka prywatności — wersja robocza](../privacy-policy.md)
 
 ## O projekcie
-PressDesk to dwujęzyczny panel redakcyjny do organizacji pracy fotografów sportowych i zespołów redakcyjnych. Łączy prywatne dane użytkowników ze wspólnym terminarzem i linkami workspace.
+
+PressDesk to dwujęzyczny panel redakcyjny do organizacji pracy fotografów sportowych i zespołów redakcyjnych. Łączy prywatne dane użytkowników ze wspólnym terminarzem, zadaniami wydarzeń i linkami workspace.
