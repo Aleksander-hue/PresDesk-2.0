@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Dokumentacja / Documentation
+    url: https://github.com/akopijka/PresDessk/wiki
+    about: Instrukcje i FAQ / Guides and FAQ
+  - name: Pytania / Questions
+    url: https://github.com/akopijka/PresDessk/discussions/categories/q-a
+    about: Zadaj pytanie w dyskusjach / Ask in Discussions
+  - name: Bezpieczeństwo / Security
+    url: https://github.com/akopijka/PresDessk/blob/main/SECURITY.md
+    about: Zgłoś podatność prywatnie / Report a vulnerability privately
